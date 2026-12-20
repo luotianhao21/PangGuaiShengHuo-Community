@@ -294,17 +294,21 @@ class PangGuaiViewModel(
     // navigation
     // ---------------------------------------------------------------------------------------
 
-    override fun selectTab(tab: PangGuaiTab) = _state.update { it.copy(tab = tab, route = PangGuaiRoute.Root) }
+    override fun selectTab(tab: PangGuaiTab) =
+        _state.update { it.copy(tab = tab).navigate(PangGuaiRoute.Root) }
 
-    override fun openFolder(folderId: String) = _state.update { it.copy(home = it.home.copy(openFolderId = folderId)) }
+    /** Opens the folder *and* switches the shell route; updating only one makes the tap look dead. */
+    override fun openFolder(folderId: String) =
+        _state.update { it.navigate(PangGuaiRoute.Folder(folderId)) }
 
-    override fun closeFolder() = _state.update { it.copy(home = it.home.copy(openFolderId = null)) }
+    override fun closeFolder() = _state.update { it.navigate(PangGuaiRoute.Root) }
 
     override fun openScan() = _state.update {
-        it.copy(route = PangGuaiRoute.Scan, scan = ScanState(phase = ScanPhase.Scanning, hint = "将设备二维码放入取景框"))
+        it.navigate(PangGuaiRoute.Scan)
+            .copy(scan = ScanState(phase = ScanPhase.Scanning, hint = "将设备二维码放入取景框"))
     }
 
-    override fun closeScan() = _state.update { it.copy(route = PangGuaiRoute.Root, scan = ScanState()) }
+    override fun closeScan() = _state.update { it.navigate(PangGuaiRoute.Root).copy(scan = ScanState()) }
 
     override fun openCall(deviceId: String) {
         val placement = findPlacement(deviceId)
@@ -313,9 +317,9 @@ class PangGuaiViewModel(
             return
         }
         _state.update {
-            it.copy(
-                route = PangGuaiRoute.Call(deviceId),
-                call = CallSession(
+            it.navigate(PangGuaiRoute.Call(deviceId))
+                .copy(
+                    call = CallSession(
                     device = PangGuaiUiMapper.deviceOf(placement, deviceStates[placement.uuid] ?: DeviceState.UNKNOWN),
                     phase = CallPhase.Loading,
                     addedToHome = isOnHome(placement.deviceKey),
@@ -326,15 +330,15 @@ class PangGuaiViewModel(
         loadCall()
     }
 
-    override fun closeCall() = _state.update { it.copy(route = PangGuaiRoute.Root, call = null) }
+    override fun closeCall() = _state.update { it.navigate(PangGuaiRoute.Root).copy(call = null) }
 
-    override fun openSettings() = _state.update { it.copy(route = PangGuaiRoute.Settings) }
+    override fun openSettings() = _state.update { it.navigate(PangGuaiRoute.Settings) }
 
-    override fun closeSettings() = _state.update { it.copy(route = PangGuaiRoute.Root) }
+    override fun closeSettings() = _state.update { it.navigate(PangGuaiRoute.Root) }
 
-    override fun openLogin() = _state.update { it.copy(route = PangGuaiRoute.Login) }
+    override fun openLogin() = _state.update { it.navigate(PangGuaiRoute.Login) }
 
-    override fun closeLogin() = _state.update { it.copy(route = PangGuaiRoute.Root) }
+    override fun closeLogin() = _state.update { it.navigate(PangGuaiRoute.Root) }
 
     // ---------------------------------------------------------------------------------------
     // home ordering / folders / notes
@@ -684,7 +688,7 @@ class PangGuaiViewModel(
             locationLabel = recognition.locationLabel,
         )
         pendingGoodsId = recognition.deviceId
-        _state.update { it.copy(route = PangGuaiRoute.Root, scan = ScanState()) }
+        _state.update { it.navigate(PangGuaiRoute.Root).copy(scan = ScanState()) }
         openCallForScanned(device)
         openAddDevice(device)
     }
@@ -753,9 +757,9 @@ class PangGuaiViewModel(
 
     private fun openCallForScanned(device: Device) {
         _state.update {
-            it.copy(
-                route = PangGuaiRoute.Call(device.id),
-                call = CallSession(
+            it.navigate(PangGuaiRoute.Call(device.id))
+                .copy(
+                    call = CallSession(
                     device = device,
                     phase = CallPhase.Loading,
                     addedToHome = isOnHome("pangguai:${device.id}"),
@@ -1352,10 +1356,8 @@ class PangGuaiViewModel(
                 }
                 is Outcome.Success -> {
                     _state.update {
-                        it.copy(
-                            login = LoginState(hint = "登录成功", code = ""),
-                            route = PangGuaiRoute.Root,
-                        )
+                        it.navigate(PangGuaiRoute.Root)
+                            .copy(login = LoginState(hint = "登录成功", code = ""))
                     }
                     snack("登录成功", SnackbarKind.Success)
                     refreshProfile()

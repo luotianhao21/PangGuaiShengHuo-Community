@@ -1,6 +1,7 @@
 # Local investigation and generated evidence
 .work/
 .tools/
+dist/
 *.log
 
 # Android / Gradle

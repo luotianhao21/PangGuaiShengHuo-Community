@@ -1,0 +1,76 @@
+{
+  "schema": "pangguai.release-record/1",
+  "product": "PangGuaiShengHuo-Community",
+  "version_name": "0.1.1",
+  "version_code": 2,
+  "application_id": "io.github.luotianhao21.pangguai.community",
+  "status": "candidate-draft",
+  "source_tag": "v0.1.1",
+  "supersedes": "0.1.0 (withdrawn before public release: folder tap did not navigate)",
+  "built_at": "2026-12-20T22:18:15+08:00",
+  "recorded_at": "2026-12-20T22:22:00+08:00",
+  "artifact": {
+    "dist_path": "dist/PangGuaiShengHuo-Community-v0.1.1.apk",
+    "build_path": "app/build/outputs/apk/release/app-release.apk",
+    "bytes": 3255068,
+    "sha256": "efd976dd01c564c743f21a32a52beb72975ba3d46a759f492d2bba66a4532b07",
+    "dist_copy_identical": true
+  },
+  "signing": {
+    "alias": "pangguai-release",
+    "certificate_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
+    "certificate_dn": "CN=PangGuai Community, OU=Release Engineering, O=PangGuaiShengHuo-Community, L=Beijing, ST=Beijing, C=CN",
+    "not_android_debug": true,
+    "schemes_verified": ["v2", "v3"],
+    "v1_note": "v1 is not required at minSdk 26 and is not part of the verification set; v2+v3 are both present.",
+    "same_keystore_as": "0.1.0 (unchanged signing identity — update path from 0.1.0 installs remains valid)"
+  },
+  "verification": {
+    "tool": "deploy/scripts/verify_release_apk.ps1 (expectations read from deploy/signing/release-certificate.json)",
+    "result": "PASS",
+    "checks": [
+      "applicationId = io.github.luotianhao21.pangguai.community",
+      "no .debug suffix",
+      "versionCode = 2",
+      "versionName = 0.1.1",
+      "apksigner verify exit 0",
+      "v2 scheme present",
+      "v3 scheme present",
+      "signer certificate SHA-256 = release certificate",
+      "signer is not CN=Android Debug",
+      "certificate DN contains PangGuai Community",
+      "no 'debug-fallback' literal in classes*.dex"
+    ]
+  },
+  "manifest": {
+    "label": "胖乖生活社区版",
+    "launchable_activity": "io.github.luotianhao21.pangguai.community.MainActivity",
+    "compile_sdk": 37,
+    "target_sdk": 37,
+    "min_sdk": 26,
+    "native_code": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+  },
+  "build": {
+    "command": "gradle -p . :app:assembleRelease --no-daemon --console=plain",
+    "duration": "2m13s",
+    "java": "Temurin 21.0.13.1+2 (.tools/jdk)",
+    "gradle": "9.9.4 (.tools/gradle)",
+    "agp": "9.5.3",
+    "api_base_url": "http://124.221.150.117/pangguai-community/ (default; no -Ppangguai.apiBaseUrl override)",
+    "signing_env": "loaded from the external credentials file into the build process only"
+  },
+  "fixes_since_0_1_0": [
+    "folder tap now routes to the matching FolderScreen (PangGuaiViewModel.openFolder), system back returns home, long-press edit still works — verified on a physical device by QA",
+    "release variant refuses to build without an explicit keystore; debug-fallback/staging carries applicationIdSuffix .debugfallback"
+  ],
+  "server_bundle": {
+    "path": "dist/pangguai-server-0.1.1.tar.gz",
+    "bytes": 70897,
+    "sha256": "a756220418749a463b1b49e918fcee981ffa628522940059c1aacd9bd10c9403"
+  },
+  "not_done_here": [
+    "no upload to 124.221.150.117 yet (awaiting final GO and SSH credentials)",
+    "GitHub release intentionally left as DRAFT until QA fix is frozen and the code-auditor delta is confirmed",
+    "no APK installation on a physical device by this agent (QA owns device testing)"
+  ]
+}

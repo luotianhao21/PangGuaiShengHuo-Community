@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="3" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-20T14:22:10" hostname="localhost">
+  <testsuite name="io.github.luotianhao21.pangguai.community.KeystoreSecretBoxTest" tests="3" failures="0" errors="0" skipped="0" time="0.089" timestamp="2026-12-20T14:22:10" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5580" />
+    </properties>
+    <testcase name="sessionSurvivesVaultRecreation" classname="io.github.luotianhao21.pangguai.community.KeystoreSecretBoxTest" time="0.050" />
+    <testcase name="clearRemovesTheSealedSession" classname="io.github.luotianhao21.pangguai.community.KeystoreSecretBoxTest" time="0.017" />
+    <testcase name="tamperedCiphertextIsRejected" classname="io.github.luotianhao21.pangguai.community.KeystoreSecretBoxTest" time="0.022" />
+  </testsuite>
+</testsuites>

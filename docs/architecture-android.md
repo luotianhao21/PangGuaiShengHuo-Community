@@ -238,3 +238,38 @@ app/      AppContainer（手写 DI）+ Application + 后台同步 Service
 - `PaymentStateMachine.isExpired` 覆盖 `VERIFYING`，避免“验证中”永不过期。
 - 相机：torch 只作用于已绑定且 `hasFlashUnit()` 的 camera，初始化异常一律降级相册，无相机设备不再崩溃。
 - 第三方许可说明：`app/src/main/assets/THIRD_PARTY_NOTICES.md`（含支付宝 SDK 闭源许可声明）。
+
+## 13. 发布候选 0.1.1 的验收记录（QA 独立复验）
+
+### 13.1 产物身份（本机回读）
+
+| 产物 | 大小 | SHA-256 |
+| --- | --- | --- |
+| `app-debug.apk`（`versionCode=2` / `0.1.1-debug`） | 23,684,911 B | `440b7fc5658e25ef23b7d65c77a2ffef80b9b68c202872e02165aeab6fe59727` |
+| `app-staging.apk`（`…debugfallback` / `0.1.1-staging`） | 17,109,155 B | `dafbd60057c178c7fc6318b096b3a3f26e0cd9de660e357348167e8bee88abd1` |
+| `app-debug-androidTest.apk` | 1,115,526 B | `68670f77806e31118e7f7268ff998673d426a2ea1bf6dafb9a6bcb85166701b6` |
+
+### 13.2 文件夹导航（P1，已闭合）
+
+QA 在 `emulator-5580`（`pangguai-qa(AVD) - 15`）实测：首页轻点文件夹卡进入 FolderScreen（返回键、
+标题、副标题、编辑/删除、空态齐全）；系统返回键回首页根视图（未退出 App、无空白页）；长按仍弹编辑；
+未绑定可新建文件夹，覆盖安装后数据保留。证据：`qa/evidence/screens/27~31-v011-*.png`、`qa/report.md §5.1`。
+
+### 13.3 仪器测试 flaky（P2，已修复并复验）
+
+- 现象：整套跑时 `tamperedCiphertextIsRejected` 偶发失败，单跑/复跑通过。
+- 根因：旧用例改写**未填充 base64 的最后一个字符**。56 B 载荷 → 75 字符，末字符只承载末尾
+  2 字节组的部分位；遍历 64 种取值有 **4 种解码结果与原文完全相同**（同一 12 bit 组的别名），
+  即约 **6.25%** 概率"篡改"为空操作，随后正常解密导致 `assertNull` 失败。
+- 修复：改为翻转**解码后密文中间字节**并断言字节确实改变、编码后字符串确实不同；每个用例独立
+  key alias（recreate/clear/tamper），`@Before`/`@After` 清空 `pangguai_session` 并 `deleteEntry`。
+  仅改 `androidTest`，产品源码与版本号未动。
+- 复验：QA 连续三轮整套 `:app:connectedDebugAndroidTest` 全部 **3/3**（0 failure / 0 error / 0 skip），
+  时间戳 14:21:33 / 14:21:52 / 14:22:10 UTC，用例名三例一致；
+  证据 `qa/evidence/logs/instrumented-440-final-run{1,2,3}.xml` 与 `.work/qa/logs/instrumented-3x.txt`；
+  修复前失败样本保留在 `instrumented-keystore-440.xml`。
+
+### 13.4 仍未覆盖
+
+release 签名真值（由 release-deploy 注入 keystore 后重建）、真实上游凭据下的登录/下单/支付、
+真机支付宝交互、真机 APK 安装确认、更新下载的真实 `downloadUrl` 全链路。

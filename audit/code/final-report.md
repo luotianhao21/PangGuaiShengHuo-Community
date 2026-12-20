@@ -418,3 +418,99 @@ dex 探针：新 debug 包、staging 包、上一轮 release 包，32 字节 bas
 
 **审计员签署：code-auditor · 2026-12-20 22:30 +08:00**
 本签署仅对上述哈希的制品与本报告 §R3-5/§R3-7 所列源码快照成立。制品或源码任一变更须重新取哈希复验。
+
+---
+
+# Round 4 · v0.1.1 增量终审（2026-12-20 22:23–22:35 +08:00）
+
+背景：v0.1.0（`e53cd024…`）真机 QA 发现 `openFolder` 未同步 `route` 的功能缺陷，已公开前撤回；GitHub Release 保持草稿且删除资产，服务器未登记。本轮只审增量与制品，写域仅 `audit/code/**`。
+
+## R4-1 正式签名制品 v0.1.1 复验（4/4 通过）
+
+| 项 | 实测值（我从磁盘回读） | 判定 |
+|---|---|---|
+| 路径 | `dist/PangGuaiShengHuo-Community-v0.1.1.apk`（mtime 22:18:15） | — |
+| 体积 / SHA-256 | `3,255,068` B / `efd976dd01c564c743f21a32a52beb72975ba3d46a759f492d2bba66a4532b07` | **与 lead 转述逐位一致** |
+| 签名方案 | v2 **true**、v3 **true**（v1 false，minSdk 26 非必需） | 通过 |
+| 证书 | `CN=PangGuai Community, OU=Release Engineering, …`；SHA-256 `52f5be44db09850f643c5ebbff888992c32d8fab0ee71fb1b31aa7f5b9b5eada` | **与 v0.1.0 同一 keystore**，非 Android Debug，RSA 4096 |
+| 包身份 | `io.github.luotianhao21.pangguai.community` / versionCode **2** / versionName **0.1.1** | 通过；`2 > 1` 且证书同源 → 已装 0.1.0 者可正常升级 |
+| 清单安全项 | `allowBackup=false`、`usesCleartextTraffic=false`、`networkSecurityConfig` 资源存在 | 通过 |
+| dex 探针 | 32 字节 base64 密钥候选 **0**；主机字面量 `124.221.150.117` 存在（P1-4 已由 lead 接受） | 通过 |
+
+发布记录 `deploy/signing/release-v0.1.1.json`：`status=candidate-draft`、bytes/sha256 与磁盘一致、`dist_copy_identical=true`（我以独立哈希证实 dist 与构建输出同源）、`not_android_debug=true`、`schemes_verified=[v2,v3]`、`not_done_here` 如实列出未上传/未发版/未由该 agent 装真机。
+
+## R4-2 增量源码修复复验（缺陷真实闭合）
+
+**缺陷**：`PangGuaiViewModel.openFolder` 改了 `home.openFolderId` 却没改 `route`，而应用壳按 `route` 渲染 → 轻点文件夹"无响应"。
+
+**修复**（`app/FolderNavigation.kt`，1103 B）：
+```kotlin
+fun PangGuaiUiState.navigate(route: PangGuaiRoute): PangGuaiUiState {
+    val openFolderId = (route as? PangGuaiRoute.Folder)?.folderId
+    return if (home.openFolderId == openFolderId) copy(route = route)
+           else copy(route = route, home = home.copy(openFolderId = openFolderId))
+}
+```
+- 由 `route` **反推** `openFolderId`：进入 Folder 时同时置位；**其它任何目标一律清空**。两半由构造保持一致，且幂等。
+- 这不仅修了"点不动"，也排除了反向不一致（`openFolderId` 残留导致网格仍显示文件夹内容）。
+
+**迁移完整性**：`PangGuaiViewModel.kt` 中 `route` 写入点**全部**改为 `.navigate(...)`（299/302/304/307/311/320/333/335/337/339/341/691/760/1359，共 14 处），grep 未发现任何裸 `route =` 赋值。✓
+
+## R4-3 测试证据
+
+| 项 | 我的复核 | 判定 |
+|---|---|---|
+| JVM 单测 | `test-results` 汇总 **97 tests / 0 fail / 0 err**，11 个类；新增 `FolderNavigationTest` **6 例** | **与自述一致** |
+| FolderNavigationTest 覆盖面 | 6 例名：打开时两半同动 / 关闭回根并清空 / 其它目标离开文件夹模式 / 切换文件夹替换两半 / **route 与 openFolderId 永不背离（不变量）** / 打开后切 Tab 回该 Tab 根 | 设计到位，含不变量断言 |
+| 仪器测试（Keystore） | 最近一次 `TEST-pangguai-qa(AVD) - 15.xml`：**tests=3 failures=0 errors=0**（22:22:10） | 通过 |
+| 篡改用例改进 | 已从"改末尾 base64 字符"改为**解码后中间字节 `xor 0x01`**，并断言 `tamperedBytes != bytes`、`sealed != tampered`；自带 per-test alias（`store(alias)`）与 `@Before/@After` 的 `deleteEntry(alias)` 清理 | **真实改进**（末尾字符改动可能不改变有效比特而假通过） |
+| "连续 3×3/3" | 磁盘上只有**一份**结果 XML（同设备路径每次运行覆盖，mtime 22:22:11） | **无法独立证实**：最近一次 3/3 已验；三次连续属团队自述，若需可证应逐次归档 XML |
+
+## R4-4 撤回与文档一致性
+
+- `deploy/signing/release-v0.1.0.json`：`status = withdrawn-unpublished`，`withdrawal_reason` 指明 `openFolder` 缺陷、**从未公开发布**、GitHub Release 为草稿且已删资产、服务器未登记，并指向 0.1.1。✓
+- 根 `README.md` 已同步：`:30` 版本 `0.1.1 (2)`、`:33` 字节 `3,255,068`、`:34` SHA-256 `efd976dd…`、`:35` 证书 `52:F5:BE…:EA:DA`、`:36` 指向 `release-v0.1.1.json`、`:37` **显式标注 0.1.0（`e53cd024…`）已撤回、从未发布、请勿安装**。✓
+  → P1-4 条件①（显著披露未加密通道）与"公示最终 APK 哈希+证书"两项在 0.1.1 上**仍然满足且数值正确**。
+- 服务端未登记 0.1.0 → 更新 API 不会把已撤回包分发给任何客户端；且 `versionCode 2 > 1`、证书同源，后续升级链完整。
+
+## R4-5 新增 P2（不阻塞）
+
+| # | 项 | 说明 | 建议 |
+|---|---|---|---|
+| R4-A | `dist/` 仍存 `PangGuaiShengHuo-Community-v0.1.0.apk`（`e53cd024…`） | 已撤回件与正式件同目录，存在取错文件风险（README 已标注勿装，缓解但不消除） | 移到 `dist/withdrawn/` 或删除 |
+| R4-B | `dist/pangguai-server-0.1.0.tar.gz`、`-0.1.1.tar.gz` 无哈希登记 | 两份同尺寸不同哈希（`9f99151e…` / `a7562204…`），无记录可对 | 纳入发布记录或移出 dist |
+| R4-C | 仪器测试只留最后一次 XML | "连续 3 次"不可复核 | 每次运行归档 `androidTest-results/<run-id>/` |
+
+Round 2/3 挂账 P2（`ruff format`、Alipay SDK 许可/THIRD-PARTY、`--skip-health`、`startService`、`ClipData`、`channel` 未用参数、`isExpired` 不覆盖 VERIFYING、`FakeAlipayBridge` 在 src/main、`credentials.env` 明文）本轮未见变化，继续挂账，均不阻塞。
+
+## R4-6 v0.1.1 最终签署
+
+**PASS —— 同意发布 v0.1.1（versionCode 2）。**
+
+- 制品：`efd976dd01c564c743f21a32a52beb72975ba3d46a759f492d2bba66a4532b07` / 3,255,068 B / v2+v3 / 证书 `52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`。
+- 增量缺陷（文件夹点击无响应）**已真实闭合**，迁移完整、含不变量测试；97/0 与仪器 3/3 经我复核。
+- v0.1.0 撤回记录与 README 标注一致，无私网分发路径（GitHub 草稿、未上传服务器）。
+- 发布时须继续**同时公示**上列 APK SHA-256 与证书 SHA-256；不得宣称"已加密/安全"。
+
+**未验证（与 R3-8 相同的诚实边界，不得宣称已验证）**：该 release 包未由我在物理机安装运行（README `:64` 亦声明为模拟器仪器测试）；未发起真实支付宝交易；未与真实上游联调；部署脚本未在服务器执行；未做可复现构建比对；依赖 CVE 仍为 unknown。
+
+**审计员签署：code-auditor · 2026-12-20 22:35 +08:00**（本签署只对上述哈希与 R4-1/R4-2 所列源码快照成立）
+
+## R4-7 仓库状态变化复核（会话期间新增提交）
+
+本轮发现仓库已产生 **HEAD**（前几轮为 unborn），因此 Round 1 "无 Git 历史泄漏面" 的前提已失效，必须重查：
+
+| 检查 | 结果 |
+|---|---|
+| HEAD | `32174324364f251aaba87edd821f351b1f2a7c5c` — "feat: 胖乖生活社区版 v0.1.0 — 客户端 + 同步/更新后端 + 审计与部署材料" |
+| 跟踪文件数 | 325 |
+| 索引中的敏感路径（keystore/apk/dist/.venv/.work/.tools/credentials） | **0 条** |
+| `git rev-list --objects --all` 中的密钥/证书/APK/dist blob | **0 条** |
+| 结论 | **历史与索引均干净**；`.gitignore` 的 `*credentials*.env`、`.kotlin/`、`*.apk`、`*.p12` 等规则已生效 |
+
+顺带确认我 Round 2 挂账的许可项**已整改**：`app/src/main/assets/THIRD_PARTY_NOTICES.md` 如实列明 AndroidX/Kotlin/OkHttp/Miuix/ZXing 为 Apache-2.0，并把 `com.alipay.sdk:alipaysdk-android 15.8.43` 标注为**闭源、随 AAR 按支付宝开放平台开发者协议分发**，未虚构开源授权；同时声明发布包不含上游签名密钥。→ 该项 P2 关闭。
+
+**新增 P2（provenance，不阻塞发布但应在公开发布前处理）**：
+- **v0.1.1 的源码尚未提交**：HEAD 仍是 0.1.0 快照；`app/FolderNavigation.kt`、`app/src/test/.../FolderNavigationTest.kt` 为**未跟踪新文件**，`app/build.gradle.kts`（版本号 2/0.1.1）、`README.md`、`.gitignore`、`docs/architecture-android.md`、`release-v0.1.1.json`、`KeystoreSecretBoxTest.kt`、`PangGuaiViewModel.kt` 等 12 个文件为已修改未提交。
+  → 后果：已发布的 `efd976dd…` **无法对应到任何提交**，日后无法证明"哪个源产出该二进制"。建议：提交并打 tag（如 `v0.1.1`），把 commit id 写进 `release-v0.1.1.json`，再对外发布。
+- 项目自身 `LICENSE` 仍缺失（若为专有交付、有意"保留所有权利"，建议在 README 明示，避免被默认解释）。

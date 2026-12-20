@@ -27,13 +27,14 @@
 
 ## 版本与可验证身份
 
-- 版本：`0.1.0 (1)`
+- 版本：`0.1.1 (2)`
 - release applicationId：`io.github.luotianhao21.pangguai.community`
 - 测试变体包名：debug 为 `…community.debug`，staging 为 `…community.debugfallback`（两者都使用调试证书，不会冒充正式升级链）
-- Release APK 字节数：`3,255,081`
-- Release APK SHA-256：`e53cd024b5b7e19d41b1dd48cf7e8b601cf04301b3b302632b7bd86d51eb60bf`
+- Release APK 字节数：`3,255,068`
+- Release APK SHA-256：`efd976dd01c564c743f21a32a52beb72975ba3d46a759f492d2bba66a4532b07`
 - 签名：APK Signature Scheme v2 + v3，RSA 4096；证书 SHA-256：`52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`
-- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.0.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
+- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.1.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
+- `v0.1.0 (1)` 的 APK（`e53cd024…`）为**已撤回、从未公开发布**的草稿：真机 QA 发现文件夹轻点无响应，已修复并以 `v0.1.1 (2)` 取代；其记录保留在 `deploy/signing/release-v0.1.0.json` 仅作历史，请勿安装。
 
 ## 本地构建与测试
 
@@ -60,7 +61,7 @@ ruff check pangguai_server tests
 
 ## 已验证与未验证
 
-- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；Android 91 条 JVM 单测；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；无相机 AVD 上启动、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对。
+- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；Android 97 条 JVM 单测；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；无相机 AVD 上启动、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对；真机复验 `v0.1.1` 的文件夹轻点进详情、系统返回回主页、长按编辑仍可用（此前 `v0.1.0` 的文件夹点击无响应已修复）。
 - 未实测：无真实胖乖账号/授权上游配置，未做真实短信登录、设备扫码取号、调用、订单与扣款；无实体设备/实体打印机，未做真实相机对焦、支付宝 App 跳转、免密签约与系统安装确认的人工走查；自有通道 TLS 尚未落地。详见 `qa/report.md`、`audit/ui/round2-report.md`、`audit/code/final-report.md` 和最终验收报告。
 
 ## 目录
