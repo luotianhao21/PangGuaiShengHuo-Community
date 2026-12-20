@@ -1,0 +1,54 @@
+{
+  "apk_sha256": "c08e572c14c8d9c93a4313305d2b9a2899db2943c1058e8b9b5eba081855ee03",
+  "confidence": "high",
+  "order_status": {
+    "source": ["com.qiekj.user.adapter.OrderMyAdapter.convert", "com.qiekj.user.ui.activity.order.OrderDetailsAct.loadDetails"],
+    "field": "orderStatus",
+    "map": {
+      "0": {"list": "未支付", "detail": "待支付", "expire_rule": "createTime + 5min -> 已失效（300000ms）", "after_pay": "orderType==3 时显示「未支付·使用完成，请尽快支付」"},
+      "1": {"list": "支付超时", "detail": "已失效"},
+      "2": {"list": "已支付", "detail": "已完成 / 设备异常已暂停", "note": "使用中"},
+      "3": {"list": "已完成", "detail": "已完成"},
+      "4": {"list": "退款中", "detail": "退款中"},
+      "5": {"list": "已退款", "detail": "已退款"},
+      "other": {"list": "未支付（兜底）", "detail": "未支付"}
+    },
+    "business_code_2128": "存在未支付订单 -> NotPayOrderNewAct(incompleteOrderId)"
+  },
+  "refund_display_state": {
+    "source": "com.qiekj.user.entity.RefundDisplayState",
+    "map": {
+      "1": {"record": "待审核", "detail": "待审核", "cancel": true},
+      "2": {"record": "待审核", "detail": "待审核", "cancel": true},
+      "3": {"record": "已拒绝", "detail": "运营商未同意退款"},
+      "4": {"record": "已拒绝", "detail": "已拒绝"},
+      "5": {"record": "取消退款", "detail": "已取消"},
+      "6": {"record": "退款中", "detail": "退款中"},
+      "7": {"record": "退款中", "detail": "平台处理中"},
+      "8": {"record": "退款中", "detail": "等待运营商补款"},
+      "9": {"record": "已退款", "detail": "已退款"},
+      "10": {"record": "退款失败", "detail": "退款失败"}
+    }
+  },
+  "amount_fields": {
+    "markPrice": "标价",
+    "payPrice": "实付",
+    "paymentDiscountPrice": "渠道优惠",
+    "discountPrice": "折扣",
+    "voucherPrice": "券抵扣(float)",
+    "markMinutes": "标称时长",
+    "addMinutes": "附加时长",
+    "markUnit": "时长单位",
+    "confidence": "medium"
+  },
+  "pagination": {
+    "request": {"page": "string, 1-based", "pageSize": "string"},
+    "response": {"items": "List<OrderItemBean>", "total": "int"},
+    "cursor": "none"
+  },
+  "legacy_notes": [
+    "goods/attachList/v2 superseded by v3 in the scan path",
+    "goods/scan v1 does not exist in this build",
+    "distributorOrder/* is B-side and has no C-side entry located"
+  ]
+}

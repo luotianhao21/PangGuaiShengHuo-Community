@@ -1,0 +1,179 @@
+{
+  "schema": "pangguai.toolchain.lock/1",
+  "captured_at": "2026-12-20T20:55:00+08:00",
+  "scope": "repository-local toolchain under .tools/ ; nothing installed machine-wide",
+  "host": {
+    "os": "Microsoft Windows NT 10.0.26300.0 (Windows 11)",
+    "system_jdk": "Oracle JDK 27.0.1.1 (present, deliberately NOT used: AGP 9.5.x targets JDK 17-21)",
+    "system_python": "3.15.2 (used only for helper scripts)",
+    "adb_preinstalled": "MuMuPlayer adb 36.0.0 (not used by the build; SDK platform-tools 37.0.4 is authoritative)"
+  },
+  "project_expectations": {
+    "agp": "9.5.3",
+    "kotlin": "2.5.0",
+    "ksp": "2.3.16",
+    "compose_bom": "2026.12.00",
+    "miuix": "0.9.5-rc06",
+    "compileSdk": 37,
+    "compileSdkMinor": 2,
+    "minSdk": 26,
+    "jvmTarget": 17
+  },
+  "artifacts": [
+    {
+      "name": "Android command-line tools",
+      "version": "24.0 (build 17093898)",
+      "url": "https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip",
+      "bytes": 148405829,
+      "sha1": "967ec3b35648fec8bb5720e2745b04073767a1ce",
+      "sha256": "38b020bc7228564ced7ca5657410569f2528e1a64d4987d9a3eb5ca19c2fdf4a",
+      "verified": true
+    },
+    {
+      "name": "Eclipse Temurin JDK",
+      "version": "21.0.13.1+2 LTS",
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip",
+      "bytes": 205447663,
+      "sha256": "bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2",
+      "verified": true
+    },
+    {
+      "name": "Gradle distribution",
+      "version": "9.9.4",
+      "url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+      "bytes": 135071037,
+      "sha256": "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b",
+      "verified": true
+    }
+  ],
+  "sdk": {
+    "root": ".tools/android-sdk",
+    "repository_metadata": {
+      "file": ".work/build/downloads/repository2-3.xml",
+      "bytes": 448291,
+      "sha256": "6886f92caf3bab7b1b32011bb29826fb1f51a37f679c0161852c7ead702752b4"
+    },
+    "packages": {
+      "cmdline-tools;latest": "24.0",
+      "platform-tools": "37.0.4",
+      "platforms;android-37.2": "rev 2 (AndroidVersion.ApiLevel=37.2, ExtensionLevel=24)",
+      "build-tools;37.0.0": "37.0.0",
+      "build-tools;36.0.0": "36.0.0 (AGP 9.5.3 default when the module does not pin buildToolsVersion)"
+    },
+    "licenses": {
+      "dir": ".tools/android-sdk/licenses",
+      "files": ["android-sdk-license (3 acceptance hashes)", "android-sdk-preview-license"],
+      "note": "cmdline-tools 24.x reports 'The --licenses option is no longer needed' and writes nothing, but AGP 9.5 still verifies <sdk>/licenses; setup-android-toolchain.ps1 writes the standard acceptance hashes."
+    }
+  },
+  "emulator": {
+    "package": "emulator",
+    "version": "37.3.10 (Pkg.BuildId 16970787)",
+    "path": ".tools/android-sdk/emulator",
+    "disk_mb": 1077.7,
+    "system_image": {
+      "package": "system-images;android-35;google_apis;x86_64",
+      "revision": 9,
+      "api_level": 35,
+      "tag": "google_apis",
+      "abi": "x86_64",
+      "path": ".tools/android-sdk/system-images/android-35/google_apis/x86_64",
+      "disk_mb": 3580.8
+    },
+    "avd": {
+      "name": "pangguai-qa",
+      "path": ".work/build/avd/pangguai-qa.avd",
+      "ini": ".work/build/avd/pangguai-qa.ini",
+      "device_profile": "pixel_6",
+      "disk_mb": 3533.9,
+      "overrides": [
+        "hw.gpu.enabled=yes",
+        "hw.gpu.mode=swiftshader_indirect",
+        "hw.audioInput=no",
+        "hw.audioOutput=no",
+        "hw.camera.back=none",
+        "hw.camera.front=none",
+        "hw.ramSize=2048",
+        "disk.dataPartition.size=4G",
+        "showDeviceFrame=no",
+        "hw.keyboard=yes"
+      ],
+      "isolation": "ANDROID_AVD_HOME=.work/build/avd ; ANDROID_USER_HOME=.work/build/android-user ; %USERPROFILE%\\.android\\avd never written",
+      "kept_for_qa": true
+    },
+    "acceleration": {
+      "accel_check": "WHPX(10.0.26300) is installed and usable.",
+      "mode_used": "hwaccel",
+      "software_fallback_exercised": false,
+      "note": "Win32_OptionalFeature HypervisorPlatform reports InstallState=2 (Disabled), but emulator -accel-check reports WHPX usable; accel-check is the authoritative signal. No system feature, driver, BIOS or registry change was made."
+    },
+    "boot": {
+      "serial": "emulator-5580",
+      "boot_seconds": [68.5, 43.8, 48.6],
+      "boot_completed": true,
+      "command": "emulator -avd pangguai-qa -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics"
+    },
+    "scripts": [
+      "deploy/scripts/android-emulator-setup.ps1",
+      "deploy/scripts/android-emulator-smoke.ps1"
+    ],
+    "report": "deploy/emulator-feasibility.md"
+  },
+  "paths": {
+    "java_home": ".tools/jdk/jdk-21.0.13.1+2",
+    "android_sdk": ".tools/android-sdk",
+    "gradle_home": ".tools/gradle/gradle-9.9.4",
+    "gradle_user_home": ".work/build/gradle-home",
+    "download_cache": ".work/build/downloads"
+  },
+  "disk_mb": {
+    "android-sdk": 440.3,
+    "jdk": 328.5,
+    "gradle": 145.1,
+    "downloads_cache": 466.7,
+    "emulator": 1077.7,
+    "system_image_android_35": 3580.8,
+    "avd_pangguai_qa": 3533.9
+  },
+  "activation": "deploy/scripts/android-env.ps1 (dot-source) or run deploy/scripts/setup-android-toolchain.ps1",
+  "verification": {
+    "smoke_project": ".work/build/smoke (minimal Compose app; scratch only, never committed)",
+    "command": ".tools/gradle/gradle-9.9.4/bin/gradle.bat -p .work/build/smoke :app:assembleDebug",
+    "result": "BUILD SUCCESSFUL; app-debug.apk 12884244 bytes; sha256 2e8ef6fd75a44f6cc4ff7c3c21acac43836faa5eee25100867e5d9627d8ef9ba",
+    "apk_facts": "package smoke.test, compileSdk 37, minSdk 26, targetSdk 37 (aapt2 badging)",
+    "project_probe": {
+      "command": "gradle -p <repo> :app:assembleDebug --no-daemon",
+      "reached": "configuration OK; resources/manifest/R-file/KSP OK; stopped at :app:compileDebugKotlin",
+      "failure": "app/src/main/kotlin/.../app/PangGuaiApplication.kt:13: Unresolved reference 'AppContainer' (feature code still being written)",
+      "verdict": "toolchain has no blocker; the remaining failure is application source, not build infrastructure"
+    },
+    "apk_runtime_smoke": {
+      "when": "2026-12-20T21:33:49+08:00",
+      "avd": "pangguai-qa",
+      "serial": "emulator-5580",
+      "accel_mode": "hwaccel",
+      "boot_seconds": 48.6,
+      "apk": "app/build/outputs/apk/debug/app-debug.apk",
+      "apk_bytes": 23483002,
+      "apk_sha256": "e52ecbd7f5866ce44ce0aca67e60259f65f2d52c13fff344ee9179549fec4b90",
+      "application_id": "io.github.luotianhao21.pangguai.community.debug",
+      "launch_activity": "io.github.luotianhao21.pangguai.community.MainActivity",
+      "am_start": "Status: ok, LaunchState: COLD, TotalTime 9234 ms",
+      "top_resumed_activity": "io.github.luotianhao21.pangguai.community.debug/io.github.luotianhao21.pangguai.community.MainActivity",
+      "current_focus": "io.github.luotianhao21.pangguai.community.debug/io.github.luotianhao21.pangguai.community.MainActivity",
+      "fatal_exceptions": "none",
+      "screenshot": ".work/build/emulator/screens/app-20261220-213349.png (142082 bytes, 1080x2400)",
+      "note": "The first attempt failed with 'Error type 3 ... Activity does not exist' because the launch component used the namespace as applicationId; the smoke script now resolves <applicationId>/<launchable-activity> from aapt2 badging. Not a product crash."
+    },
+    "findings": [
+      "AGP 9.5.x ships built-in Kotlin: applying org.jetbrains.kotlin.android fails with \"The 'org.jetbrains.kotlin.android' plugin is no longer required for Kotlin support since AGP 9.0\". Keep only com.android.application + org.jetbrains.kotlin.plugin.compose/serialization (+ ksp); those pin KGP to 2.5.0, above AGP 9.5's default 2.2.10.",
+      "AGP 9.5.3 resolves build-tools 36.0.0 by default; 37.0.0 is only used when the module pins buildToolsVersion.",
+      "compileSdk 37 + compileSdkMinor 2 requires platforms;android-37.2 (not android-37).",
+      "A platform directory installed by plain zip extraction has no package.xml and AGP re-installs it as android-37.2-2; install SDK packages through sdkmanager / this script to keep package.xml."
+    ]
+  },
+  "open_items": [
+    "gradle wrapper (gradlew/gradle/wrapper) belongs to the Android module owner (task-3), not to this task; Gradle 9.9.4 is installed so the owner can run `gradle wrapper --gradle-version 9.9.4`.",
+    "GitHub Actions clean-build channel drafted at deploy/ci/android-ci.yml.example; cannot be exercised until the repository exists on GitHub."
+  ]
+}

@@ -1,0 +1,38 @@
+﻿--------- beginning of crash
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: FATAL EXCEPTION: main
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: Process: io.github.luotianhao21.pangguai.community.debug, PID: 4349
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: java.util.concurrent.ExecutionException: androidx.camera.core.InitializationException: androidx.camera.core.CameraUnavailableException: Device reporting less cameras than anticipated. On real devices: Retrying initialization might resolve temporary camera errors. On emulators: Ensure virtual camera configuration matches supported camera features as reported by PackageManager#hasSystemFeature. Available cameras: 0
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.concurrent.futures.AbstractResolvableFuture.getDoneValue(AbstractResolvableFuture.java:518)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.concurrent.futures.AbstractResolvableFuture.get(AbstractResolvableFuture.java:497)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.concurrent.futures.CallbackToFutureAdapter$SafeFuture.get(CallbackToFutureAdapter.java:199)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.impl.utils.futures.ChainingListenableFuture.get(ChainingListenableFuture.java:99)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.impl.utils.futures.ChainingListenableFuture.get(ChainingListenableFuture.java:84)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.impl.utils.futures.ChainingListenableFuture.get(ChainingListenableFuture.java:84)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at io.github.luotianhao21.pangguai.community.app.CameraScannerKt$ScannerCameraPreview$4$1.invokeSuspend(CameraScanner.kt:155)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:81)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:59)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [androidx.compose.ui.platform.MotionDurationScaleImpl@cc9945, androidx.compose.runtime.BroadcastFrameClock@e2e789a, androidx.compose.runtime.LaunchedEffectImpl@97d5a8a, StandaloneCoroutine{Cancelling}@3a475cb, AndroidUiDispatcher@eec31a8]
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: Caused by: androidx.camera.core.InitializationException: androidx.camera.core.CameraUnavailableException: Device reporting less cameras than anticipated. On real devices: Retrying initialization might resolve temporary camera errors. On emulators: Ensure virtual camera configuration matches supported camera features as reported by PackageManager#hasSystemFeature. Available cameras: 0
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.CameraX.lambda$initAndRetryRecursively$3$androidx-camera-core-CameraX(CameraX.java:529)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.CameraX$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.CameraExecutor$1.lambda$newThread$0(CameraExecutor.java:76)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at androidx.camera.core.CameraExecutor$1$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: Caused by: androidx.camera.core.CameraUnavailableException: Device reporting less cameras than anticipated. On real devices: Retrying initialization might resolve temporary camera errors. On emulators: Ensure virtual camera configuration matches supported camera features as reported by PackageManager#hasSystemFeature. Available cameras: 0
+12-20 21:50:57.562  4349  4349 E AndroidRuntime: 	... 10 more

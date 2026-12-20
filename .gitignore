@@ -1,0 +1,40 @@
+# Local investigation and generated evidence
+.work/
+.tools/
+*.log
+
+# Android / Gradle
+.gradle/
+.idea/
+*.iml
+local.properties
+.kotlin/
+**/build/
+captures/
+
+# Signing and runtime secrets
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+credentials.env
+*credentials*.env
+.env
+.env.*
+!.env.example
+
+# Python server runtime
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+server/.venv/
+server/var/
+server/.env
+
+# OS / editor
+.DS_Store
+Thumbs.db

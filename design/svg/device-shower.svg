@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 胖乖生活社区版 · 原创图标母版 · 淋浴 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round">
+  <title>淋浴</title>
+  <path d="M4.4 4.2H13.4A4.2 4.2 0 0 1 17.6 8.4V9.6"/>
+  <path d="M5.2 6.2H15.2A1.8 1.8 0 0 1 17 8V9.6H3.4V8A1.8 1.8 0 0 1 5.2 6.2Z"/>
+  <path d="M6.4 9.8L5.4 12.8"/>
+  <path d="M9.6 9.8V13.4"/>
+  <path d="M12.8 9.8L13.8 12.8"/>
+  <path d="M8.4 16.6L8.4 17.2"/>
+  <path d="M11.6 18.2L11.6 18.8"/>
+  <path d="M6 19.8L6 20.4"/>
+</svg>

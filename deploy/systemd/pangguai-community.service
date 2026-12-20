@@ -1,0 +1,55 @@
+[Unit]
+Description=PangGuai Community Sync/Update Backend (gunicorn on 127.0.0.1:8790)
+Documentation=file:///home/Service/Python/PangGuai/current/README.md
+After=network-online.target
+Wants=network-online.target
+# Do not start if the release symlink or the environment file is missing.
+AssertPathExists=/home/Service/Python/PangGuai/current/wsgi.py
+AssertPathExists=/home/Service/Python/PangGuai/shared/pangguai.env
+
+[Service]
+Type=simple
+User=pangguai
+Group=pangguai
+WorkingDirectory=/home/Service/Python/PangGuai/current
+# 600, owned by pangguai. Holds PANGGUAI_* settings incl. the admin token hash.
+EnvironmentFile=/home/Service/Python/PangGuai/shared/pangguai.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+ExecStart=/home/Service/Python/PangGuai/venv/bin/gunicorn \
+    --workers 2 \
+    --threads 4 \
+    --bind 127.0.0.1:8790 \
+    --timeout 120 \
+    --graceful-timeout 30 \
+    --access-logfile - \
+    --error-logfile - \
+    wsgi:app
+
+Restart=always
+RestartSec=3
+# Give in-flight APK uploads a chance to finish before the process is killed.
+TimeoutStopSec=35
+KillSignal=SIGTERM
+
+# --- privilege / filesystem hardening ---------------------------------------
+ProtectSystem=strict
+ProtectHome=read-only
+# Only the shared tree (SQLite data, releases, logs) is writable.
+ReadWritePaths=/home/Service/Python/PangGuai/shared
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+# --- logging ----------------------------------------------------------------
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pangguai-community
+
+[Install]
+WantedBy=multi-user.target

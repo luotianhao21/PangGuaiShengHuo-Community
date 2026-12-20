@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Production traffic must be TLS. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+      The deployed community API has no TLS listener yet (only 80/443 are reachable and the
+      domain is blocked by ICP filing), so exactly this one host is allowed over plain HTTP.
+      Everything else stays TLS-only; debug builds additionally allow the emulator loopback.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">124.221.150.117</domain>
+    </domain-config>
+</network-security-config>

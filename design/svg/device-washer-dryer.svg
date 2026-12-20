@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 胖乖生活社区版 · 原创图标母版 · 洗烘一体机
+     24×24 网格，1.8 描边、圆头圆角；Compose 侧由 design/tools/gen_icon_assets.py
+     把本文件的 path d 原样生成到 ui/icons/GeneratedIconPaths.kt，禁止手改生成物。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round">
+  <title>洗烘一体机</title>
+  <path d="M7.6 3.4H16.4A4.2 4.2 0 0 1 20.6 7.6V16.4A4.2 4.2 0 0 1 16.4 20.6H7.6A4.2 4.2 0 0 1 3.4 16.4V7.6A4.2 4.2 0 0 1 7.6 3.4Z"/>
+  <path d="M3.4 7.6H20.6"/>
+  <path d="M7.9 14.2A4.1 4.1 0 1 0 16.1 14.2A4.1 4.1 0 1 0 7.9 14.2Z"/>
+  <path d="M9.6 14.4C10.4 13.6 11.2 15.2 12 14.4C12.8 13.6 13.6 15.2 14.4 14.4"/>
+  <path d="M6.4 5.4H9.2"/>
+  <path d="M16.3 5.5H17.3"/>
+</svg>

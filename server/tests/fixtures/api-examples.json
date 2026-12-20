@@ -1,0 +1,185 @@
+{
+  "contractVersion": "1.0.0",
+  "notes": [
+    "Canonical request/response examples shared by the Android client and the server tests.",
+    "Tokens, ids and timestamps are placeholders; the request payloads are replayed by server/tests/test_contract.py.",
+    "Field-level sync semantics live in docs/contracts/sync.md."
+  ],
+  "authExchange": {
+    "request": {
+      "proof": "proof-example-0001",
+      "proofType": "access_token",
+      "device": {
+        "deviceKey": "android-example-01",
+        "name": "Pixel 7",
+        "platform": "android"
+      }
+    },
+    "response": {
+      "accessToken": "ACCESS_TOKEN_OPAQUE",
+      "tokenType": "Bearer",
+      "expiresIn": 3600,
+      "refreshToken": "REFRESH_TOKEN_OPAQUE",
+      "refreshExpiresIn": 2592000,
+      "user": {
+        "id": "usr_0123456789abcdef0123456789abcdef",
+        "displayName": "示例用户",
+        "upstream": {"provider": "pangguai", "uid": "uid-example"},
+        "createdAt": "2026-12-20T12:00:00Z",
+        "lastLoginAt": "2026-12-20T12:00:00Z"
+      },
+      "device": {
+        "deviceKey": "android-example-01",
+        "name": "Pixel 7",
+        "platform": "android",
+        "lastSeenAt": "2026-12-20T12:00:00Z",
+        "revoked": false
+      }
+    }
+  },
+  "syncPush": {
+    "request": {
+      "deviceId": "android-example-01",
+      "changes": [
+        {
+          "entity": "folder",
+          "uuid": "11111111-2222-4333-8444-555555555555",
+          "hlc": {"wall": 1766232000000, "counter": 0, "deviceId": "android-example-01"},
+          "fields": {"name": "阳台", "icon": "star", "sortRank": 1}
+        },
+        {
+          "entity": "placement",
+          "uuid": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+          "hlc": {"wall": 1766232000100, "counter": 0, "deviceId": "android-example-01"},
+          "fields": {
+            "folderUuid": "11111111-2222-4333-8444-555555555555",
+            "deviceKey": "WASHER-DEVICE-KEY",
+            "rawName": "3号洗烘机",
+            "note": "楼下",
+            "deviceType": "washer",
+            "sortRank": 1,
+            "lastSeenAt": 1766232000100
+          }
+        },
+        {
+          "entity": "history",
+          "uuid": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+          "hlc": {"wall": 1766232000200, "counter": 0, "deviceId": "android-example-01"},
+          "fields": {
+            "deviceKey": "WASHER-DEVICE-KEY",
+            "rawName": "3号洗烘机",
+            "deviceType": "washer",
+            "lastSeenAt": 1766232000200
+          }
+        }
+      ]
+    },
+    "response": {
+      "deviceId": "android-example-01",
+      "serverRevision": 3,
+      "results": [
+        {"entity": "folder", "uuid": "11111111-2222-4333-8444-555555555555", "applied": true, "revision": 1},
+        {"entity": "placement", "uuid": "66666666-7777-4888-8999-aaaaaaaaaaaa", "applied": true, "revision": 2},
+        {"entity": "history", "uuid": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff", "applied": true, "revision": 3}
+      ],
+      "normalized": [],
+      "entities": {
+        "folders": [
+          {
+            "entity": "folder",
+            "uuid": "11111111-2222-4333-8444-555555555555",
+            "name": "阳台",
+            "icon": "star",
+            "sortRank": 1.0,
+            "deleted": false,
+            "revision": 1,
+            "updatedAt": "2026-12-20T12:00:00Z"
+          }
+        ],
+        "placements": [
+          {
+            "entity": "placement",
+            "uuid": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+            "folderUuid": "11111111-2222-4333-8444-555555555555",
+            "deviceKey": "WASHER-DEVICE-KEY",
+            "rawName": "3号洗烘机",
+            "note": "楼下",
+            "deviceType": "washer",
+            "sortRank": 1.0,
+            "lastSeenAt": 1766232000100,
+            "deleted": false,
+            "revision": 2,
+            "updatedAt": "2026-12-20T12:00:00Z"
+          }
+        ],
+        "history": [
+          {
+            "entity": "history",
+            "uuid": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+            "deviceKey": "WASHER-DEVICE-KEY",
+            "rawName": "3号洗烘机",
+            "deviceType": "washer",
+            "lastSeenAt": 1766232000200,
+            "deleted": false,
+            "revision": 3,
+            "updatedAt": "2026-12-20T12:00:00Z"
+          }
+        ]
+      }
+    }
+  },
+  "syncPull": {
+    "path": "/api/v1/sync/pull?since=0&limit=500",
+    "response": {
+      "serverRevision": 3,
+      "since": 0,
+      "nextCursor": 3,
+      "hasMore": false,
+      "folders": [],
+      "placements": [],
+      "history": []
+    }
+  },
+  "appUpdate": {
+    "path": "/api/v1/app/update?platform=android&channel=stable&version_code=12",
+    "response": {
+      "updateAvailable": true,
+      "platform": "android",
+      "channel": "stable",
+      "currentVersionCode": 12,
+      "serverTime": "2026-12-20T12:00:00Z",
+      "latest": {
+        "id": 3,
+        "platform": "android",
+        "channel": "stable",
+        "versionName": "1.4.0",
+        "versionCode": 14,
+        "packageName": "io.github.luotianhao21.pangguai.community",
+        "fileName": "android-stable-14-1.4.0-1a2b3c4d.apk",
+        "size": 12345678,
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "publishedAt": "2026-12-19T09:30:00Z",
+        "publishedBy": "cli",
+        "yanked": false,
+        "yankedAt": null,
+        "yankReason": null,
+        "notes": "稳定性修复",
+        "downloadUrl": "/api/v1/releases/3/download"
+      }
+    }
+  },
+  "errors": {
+    "unauthorized": {
+      "error": {"code": "missing_token", "message": "Authorization header is required"},
+      "requestId": "9f2c1a2b3c4d5e6f7a8b9c0d1e2f3a4b"
+    },
+    "validation": {
+      "error": {
+        "code": "validation_failed",
+        "message": "name exceeds 80 characters",
+        "details": {"field": "name", "maxChars": 80}
+      },
+      "requestId": "9f2c1a2b3c4d5e6f7a8b9c0d1e2f3a4b"
+    }
+  }
+}

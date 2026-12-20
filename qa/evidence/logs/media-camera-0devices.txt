@@ -1,0 +1,9 @@
+﻿
+Number of camera devices: 0
+Number of normal camera devices: 0
+== Camera Provider HAL android.hardware.camera.provider.ICameraProvider/internal/0-0 (v2.0, remote) static info: 0 devi
+ces: ==
+== Camera Provider HAL android.hardware.camera.provider.ICameraProvider/internal/1-1 (v2.0, remote) static info: 0 devi
+ces: ==
+
+

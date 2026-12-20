@@ -1,0 +1,50 @@
+# 官方版请求头与签名（结构示意；密钥/令牌一律占位）
+# 实现: com.qiekj.user.http.interceptor.HeadInterceptor.intercept
+# 只读静态观察，用于复刻通道；不含任何真实密钥。
+
+POST https://userapi.qiekj.com/<path>
+Content-Type: application/x-www-form-urlencoded;charset=UTF-8
+Authorization: <TOKEN_REDACTED>
+Version: 1.152.0
+channel: android_app
+phoneBrand: <PHONE_BRAND>
+deviceId: <OAID_REDACTED>
+timestamp: <EPOCH_MILLIS>
+sign: <SHA256_HEX>
+User-Agent: <UA>
+
+# 签名输入（HIGH confidence）：
+#   sign = SHA256(
+#       "appSecret=" + <SECRET_REDACTED> +
+#       "&channel=android_app" +
+#       "&timestamp=" + <EPOCH_MILLIS> +
+#       "&token=" + <TOKEN_REDACTED> +
+#       "&version=" + <versionName> +
+#       "&" + url.encodedPath
+#   )
+# 说明：version 参与签名，客户端升级即改变签名输入。
+
+# 仅以下三个路径追加位置风控签名：
+#   /goods/shower/unlock
+#   /goods/water/unlock
+#   /trade/create
+# orderRiskSign = SHA256(
+#     "appSecret=" + <LOCATION_SECRET_REDACTED> +
+#     "&categoryCode=" + <header categoryCode> +
+#     "&channel=android_app" +
+#     "&imei=" + <header imei> +
+#     "&lat=" + <header lat> +
+#     "&lng=" + <header lng> +
+#     "&timestamp=" + <EPOCH_MILLIS> +
+#     "&token=" + <TOKEN_REDACTED> +
+#     "&version=" + <versionName> +
+#     "&" + url.encodedPath
+# )
+# orderRiskTimestamp: <EPOCH_MILLIS>
+
+# 请求体：原 form 字段 + 追加 "&token=<TOKEN_REDACTED>"
+# 响应：{"code":0,"msg":"...","data":{...}}；code!=0 由 BusinessErrorReportInterceptor 上报日志
+
+# 未启用的另一套签名（死代码，勿实现）：
+#   com.qiekj.user.http.interceptor.SignInterceptor
+#   _timestamp=<ms>, _appid=<REDACTED_APPID>, 排序后 & 连接，SHA-1 得 _sign

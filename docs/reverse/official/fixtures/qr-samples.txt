@@ -1,0 +1,31 @@
+# 官方版二维码/条码样例（全部为占位值，仅示意解析分支）
+# 解析器: com.qiekj.user.ui.activity.scan.HomeScanCodeAct.scanCodeResult
+# 规则: 只取第一个 '?' 之后；按 '&' 切分；按第一个 '=' 切分；不做 URL 解码
+# 结果: NQT / IMEI / SN -> goods/scan/v2；qeykid/裸8位 -> 每2字符倒序得卡号 -> 免密/绑卡
+
+# --- 1) 设备码（送 goods/scan/v2） ---
+https://h5.qiekj.com/x?NQT=NQT_VALUE_PLACEHOLDER
+https://h5.qiekj.com/x?IMEI=IMEI_VALUE_PLACEHOLDER
+https://h5.qiekj.com/x?SN=SN_VALUE_PLACEHOLDER
+NQT=NQT_VALUE_PLACEHOLDER
+IMEI=IMEI_VALUE_PLACEHOLDER
+SN=SN_VALUE_PLACEHOLDER
+
+# --- 2) 卡号（qeykid 或裸 8 位，长度>=8 且偶数，2 字符块倒序） ---
+https://h5.qiekj.com/x?qeykid=12345678      # -> 卡号 78563412
+12345678                                     # -> 卡号 78563412
+
+# --- 3) 前缀路由（不调用 scan/v2） ---
+https://example.invalid/black?x=1                       # -> WebViewAct(原串)
+https://example.invalid//apwork.cn?foo=bar              # -> WebViewAct(C.HZ_H5 + "foo=bar")
+https://h5.qiekj.com/x?tokenCoin/refundApply/refundApply # -> MyTicketAct
+https://h5.qiekj.com/ticket?shopId=SHOP_ID              # -> TicketBuyActivity(SHOP_ID)
+https://example.invalid/x?lease/shared&sharedData=%7B%22accountId%22%3A%22ACC%22%2C%22contractNo%22%3A%22CONTRACT%22%7D
+                                                        # -> leaseJoin(ACC, CONTRACT) -> MyDeviceAct
+https://example.invalid/x?baiduAdx/promotion&promoCode=PROMO_CODE  # -> agentBindEvent
+https://example.invalid/anything                        # -> chargeUrl(原串)，服务端返回 targetUrl
+
+# --- 4) 扫码成功后的跳转（服务端字段驱动，不在二维码里） ---
+# jumpToAlipayFlag2    -> alipayqr://platformapi/startapp?saId=10000007
+# jumpToDevicePageFlag -> alipays://platformapi/startapp?appId=2018072460764274&page=pages/skipNew/skipNew&query=<encoded>
+# 默认                 -> ScanAdxGate -> LockingAct(goodsId)

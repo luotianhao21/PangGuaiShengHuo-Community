@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 胖乖生活社区版 · 原创图标母版 · 吹风机 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round">
+  <title>吹风机</title>
+  <path d="M6.2 7.2H12.4A3.4 3.4 0 0 1 15.8 10.6V12A3.4 3.4 0 0 1 12.4 15.4H6.2A3.4 3.4 0 0 1 2.8 12V10.6A3.4 3.4 0 0 1 6.2 7.2Z"/>
+  <path d="M15.8 9H19.4A1.9 1.9 0 0 1 21.3 10.9V11.7A1.9 1.9 0 0 1 19.4 13.6H15.8"/>
+  <path d="M21.3 9.9V12.7"/>
+  <path d="M7 15.4L9.2 20.6"/>
+  <path d="M10.8 15.4L13 20.6"/>
+  <path d="M9.2 20.6H13"/>
+  <path d="M5.2 9.6C6.2 10.4 6.2 11.6 5.2 12.4"/>
+  <path d="M8.4 10.2H11.6"/>
+</svg>

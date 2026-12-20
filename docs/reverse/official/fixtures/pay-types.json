@@ -1,0 +1,35 @@
+{
+  "source": "com.qiekj.user.p003enum.PayTypeEnum",
+  "apk_sha256": "c08e572c14c8d9c93a4313305d2b9a2899db2943c1058e8b9b5eba081855ee03",
+  "confidence": "high",
+  "types": [
+    {"type": 2, "enum": "WALLET", "name": "钱包"},
+    {"type": 13, "enum": "ALIPAY", "name": "支付宝"},
+    {"type": 15, "enum": "ALIPAY_NOT_PASSWORD", "name": "支付宝免密"},
+    {"type": 32, "enum": "WECHAT", "name": "微信"},
+    {"type": 33, "enum": "WZ_PAY", "name": "微众银行"},
+    {"type": 52, "enum": "CUP_PAY", "name": "银联支付"},
+    {"type": 53, "enum": "CUP_UNIONPAY", "name": "云闪付无感支付"},
+    {"type": 54, "enum": "CUP_BOCOM", "name": "银联支付交通银行"},
+    {"type": 55, "enum": "CUP_ICBC", "name": "银联支付工商银行"},
+    {"type": 63, "enum": "CMB_PAY", "name": "招商银行"},
+    {"type": 91, "enum": "ABC_MOBILE_PAY", "name": "农行掌银支付"},
+    {"type": 103, "enum": "POST_ALIPAY", "name": "后付支付宝"},
+    {"type": 203, "enum": "POST_WECHAT", "name": "后付微信"},
+    {"type": 1401, "enum": "MINGGUO_PAY", "name": "明果一卡通"},
+    {"type": 1501, "enum": "ONE_CARD", "name": "一卡通"},
+    {"type": 2101, "enum": "DOUYIN_PAY", "name": "抖音支付"}
+  ],
+  "constant_references": [
+    {"enum": "ZY_PAY", "name": "正元支付", "value_ref": "AMapException.CODE_AMAP_ENGINE_RESPONSE_DATA_ERROR", "value": null},
+    {"enum": "DOUYIN_NPP_PAY", "name": "抖音先享后付", "value_ref": "ReportUtil.EXCEPTION_CODE_SERVERAUTHCLIENSCODE", "value": null}
+  ],
+  "channels": {
+    "AliPay": "com.qiekj.user.extensions.AnXinPay.CHANNEL_ALIPAY",
+    "WxPay": "com.qiekj.user.extensions.AnXinPay.CHANNEL_WECHAT"
+  },
+  "nopwd_defaults": {
+    "after_pay_page": "PaymentAdapter(PayTypeEnum.ALIPAY_NOT_PASSWORD.getType())",
+    "after_pay_channel_rewrite": "method==MARKETING_MSYQ -> 15"
+  }
+}

@@ -1,0 +1,5 @@
+# Test / contract tooling (pinned).
+-r requirements.txt
+pytest==8.4.2
+PyYAML==6.0.2
+openapi-spec-validator==0.7.2

@@ -1,0 +1,1121 @@
+openapi: 3.1.0
+info:
+  title: PangGuai Community Server API
+  version: 1.0.0
+  summary: Account-scoped HLC sync, upstream account proof exchange and APK update distribution.
+  description: |
+    This contract is frozen for the Android client (`app/`) and the Flask server
+    (`server/`). All paths below include the `/api/v1` prefix.
+
+    Conventions
+
+    * JSON requests must send `Content-Type: application/json` (or `+json`).
+    * Timestamps are RFC 3339 UTC strings (`...Z`) unless a field name ends in
+      `At` and is documented as epoch milliseconds (`lastSeenAt`).
+    * Every error uses the same envelope `{"error": {"code", "message",
+      "details?}, "requestId": "..."}`; `code` is the stable contract.
+    * Access tokens are opaque bearer tokens. Passwords are never accepted and
+      are rejected with `password_not_accepted`.
+    * No public registration endpoint exists; accounts are created only by
+      `/auth/exchange` after the upstream proof has been verified.
+
+    The detailed sync algorithm (HLC, field-level LWW, tombstones, cursor
+    loop, normalisation and idempotency) lives in `docs/contracts/sync.md`.
+servers:
+  - url: /
+tags:
+  - name: health
+  - name: auth
+  - name: sync
+  - name: update
+  - name: download
+  - name: admin
+
+paths:
+  /api/v1/healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness, database and schema-readiness probe.
+      parameters:
+        - name: verbose
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["0", "1", "true", "false", "yes", "no"]
+          description: When `1`/`true`/`yes`, include a non-secret configuration summary.
+      responses:
+        "200":
+          description: Database reachable and schema at the expected Alembic head.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Database unavailable, or schema missing/incomplete (migration required).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/auth/exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeUpstreamProof
+      summary: Trade a short-lived upstream PangGuai proof for this service's tokens.
+      description: |
+        The client logs in to PangGuai directly and posts the short-lived proof
+        it received. The server verifies it against the official upstream
+        endpoint (`POST https://userapi.qiekj.com/user/info`, signed form body,
+        see `docs/reverse/official/01-identity-auth.md`), derives the stable
+        upstream UID, upserts the account and device, and returns an
+        access/refresh token pair.
+
+        The proof is never stored; passwords are rejected with
+        `password_not_accepted`. There is no public registration API. The
+        upstream token has no refresh endpoint: when it expires the client must
+        log in to PangGuai again and exchange a fresh proof. This service's own
+        refresh token rotation is independent of that.
+
+        If the official signing configuration (`PANGGUAI_UPSTREAM_APP_SECRET`,
+        `..._VERSION`, endpoint) is missing, the server fails closed with
+        `503 upstream_unconfigured` and sends no upstream request.
+      security: []
+      x-error-codes:
+        - password_not_accepted
+        - invalid_json
+        - unknown_field
+        - validation_failed
+        - unsupported_proof_type
+        - upstream_rejected
+        - upstream_unavailable
+        - upstream_unconfigured
+        - unsupported_media_type
+        - payload_too_large
+        - internal_error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExchangeRequest"
+            example:
+              proof: "UPSTREAM_SHORT_LIVED_PROOF"
+              proofType: access_token
+              device:
+                deviceKey: "android-7f3c1a2b"
+                name: "Pixel 7"
+                platform: android
+      responses:
+        "200":
+          description: Verified; tokens issued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+              example:
+                accessToken: "ACCESS_TOKEN_OPAQUE"
+                tokenType: Bearer
+                expiresIn: 3600
+                refreshToken: "REFRESH_TOKEN_OPAQUE"
+                refreshExpiresIn: 2592000
+                user:
+                  id: "usr_0123456789abcdef0123456789abcdef"
+                  displayName: "小明"
+                  upstream: {provider: pangguai, uid: "UPSTREAM_UID"}
+                  createdAt: "2026-12-20T12:00:00Z"
+                  lastLoginAt: "2026-12-20T12:00:00Z"
+                device:
+                  deviceKey: "android-7f3c1a2b"
+                  name: "Pixel 7"
+                  platform: android
+                  lastSeenAt: "2026-12-20T12:00:00Z"
+                  revoked: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "502":
+          $ref: "#/components/responses/UpstreamUnavailable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      summary: Rotate the refresh token and issue a new token pair.
+      description: |
+        Refresh tokens are single-use. Presenting an already rotated or revoked
+        refresh token is treated as replay: the entire token family (including
+        access tokens) is revoked and `refresh_reused` is returned.
+      security: []
+      x-error-codes:
+        - refresh_expired
+        - refresh_reused
+        - device_revoked
+        - invalid_token
+        - missing_token
+        - validation_failed
+        - unknown_field
+        - invalid_json
+        - unsupported_media_type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 16
+                  maxLength: 256
+      responses:
+        "200":
+          description: Rotated token pair.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the whole refresh-token family of the supplied refresh token.
+      description: Idempotent; unknown refresh tokens still return 204.
+      security: []
+      x-error-codes:
+        - validation_failed
+        - unknown_field
+        - invalid_json
+        - unsupported_media_type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+      responses:
+        "204":
+          description: Family revoked (or token already unknown/revoked).
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/auth/devices/{deviceKey}:
+    delete:
+      tags: [auth]
+      operationId: revokeDevice
+      summary: Revoke a device and every token issued to it.
+      description: Requires an access token that still belongs to a live device.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: deviceKey
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      x-error-codes:
+        - device_not_found
+        - missing_token
+        - invalid_token
+        - token_revoked
+        - token_expired
+        - device_revoked
+      responses:
+        "204":
+          description: Device revoked.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Current account, live devices and sync limits.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/sync/push:
+    post:
+      tags: [sync]
+      operationId: pushChanges
+      summary: Push a batch of HLC-stamped entity changes.
+      description: |
+        Each change carries a field-level HLC. The server applies a field only
+        when the incoming `(wall, counter, deviceId)` is strictly greater than
+        the stored one, so edits of different fields merge and retries are
+        idempotent. Folders referenced by a placement must exist and not be
+        tombstoned; otherwise the server normalises `folderUuid` to `null`
+        (home root) with a server-issued stamp and reports it in `normalized`.
+
+        ``hlc.wall`` may not be further than the deployment's
+        `PANGGUAI_HLC_MAX_FUTURE_MS` (default 24h) ahead of server time;
+        violations are rejected with `422 clock_skew` and no state is written.
+
+        Limits (defaults, configurable per deployment): at most 200 changes and
+        262144 request bytes. See `docs/contracts/sync.md` for the merge,
+        tombstone and cursor algorithms.
+      security:
+        - bearerAuth: []
+      x-error-codes:
+        - missing_token
+        - invalid_token
+        - token_revoked
+        - token_expired
+        - device_revoked
+        - unknown_field
+        - validation_failed
+        - clock_skew
+        - deleted_with_fields
+        - payload_too_large
+        - invalid_json
+        - unsupported_media_type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+            example:
+              deviceId: "android-7f3c1a2b"
+              changes:
+                - entity: folder
+                  uuid: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+                  hlc: {wall: 1766232000000, counter: 0, deviceId: "android-7f3c1a2b"}
+                  fields:
+                    name: "阳台"
+                    icon: "star"
+                    sortRank: 1
+                - entity: placement
+                  uuid: "bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb"
+                  hlc: {wall: 1766232000100, counter: 0, deviceId: "android-7f3c1a2b"}
+                  fields:
+                    folderUuid: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+                    deviceKey: "DEVICE_KEY"
+                    rawName: "3号洗烘机"
+                    note: "楼下"
+                    deviceType: washer
+                    sortRank: 1
+                    lastSeenAt: 1766232000100
+      responses:
+        "200":
+          description: Batch applied (per-change outcomes in `results`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/sync/pull:
+    get:
+      tags: [sync]
+      operationId: pullChanges
+      summary: Incrementally pull entities changed after a server revision.
+      description: |
+        `since` is the last `nextCursor` the client processed. Rows are ordered
+        by the server's per-account monotonic `revision`. Tombstones
+        (`deleted: true`) are included so clients can delete local rows.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 500}
+        - name: entity
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "folder,placement,history"
+          description: Comma separated subset of `folder`, `placement`, `history`.
+      responses:
+        "200":
+          description: One page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/app/update:
+    get:
+      tags: [update]
+      operationId: checkUpdate
+      summary: Check whether a newer APK exists for a platform/channel.
+      security: []
+      parameters:
+        - name: platform
+          in: query
+          required: false
+          schema: {type: string, default: android}
+        - name: channel
+          in: query
+          required: false
+          schema: {type: string, default: stable}
+        - name: version_code
+          in: query
+          required: true
+          schema: {type: integer, minimum: 0, maximum: 2100000000}
+      x-error-codes: [validation_failed, invalid_parameter]
+      responses:
+        "200":
+          description: Update decision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateResponse"
+              example:
+                updateAvailable: true
+                platform: android
+                channel: stable
+                currentVersionCode: 12
+                serverTime: "2026-12-20T12:00:00Z"
+                latest:
+                  id: 3
+                  platform: android
+                  channel: stable
+                  versionName: "1.4.0"
+                  versionCode: 14
+                  packageName: "io.github.luotianhao21.pangguai.community"
+                  fileName: "android-stable-14-1.4.0-1a2b3c4d.apk"
+                  size: 12345678
+                  sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                  publishedAt: "2026-12-19T09:30:00Z"
+                  publishedBy: cli
+                  yanked: false
+                  yankedAt: null
+                  yankReason: null
+                  notes: "稳定性修复"
+                  downloadUrl: "/api/v1/releases/3/download"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/releases/{releaseId}/download:
+    parameters:
+      - name: releaseId
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      tags: [download]
+      operationId: downloadRelease
+      summary: Download a release artifact (Range and ETag supported).
+      description: |
+        Strong `ETag` is the artifact SHA-256. `Range: bytes=...` returns 206,
+        `If-None-Match` returns 304 and unsatisfiable ranges return 416.
+        The path is resolved from the registry only; user input never becomes a
+        filesystem path.
+      security: []
+      responses:
+        "200":
+          description: Whole artifact.
+          headers:
+            Accept-Ranges: {$ref: "#/components/headers/AcceptRanges"}
+            ETag: {$ref: "#/components/headers/ETag"}
+            Content-Disposition: {$ref: "#/components/headers/ContentDisposition"}
+            Content-Length: {$ref: "#/components/headers/ContentLength"}
+          content:
+            application/vnd.android.package-archive:
+              schema: {type: string, format: binary}
+        "206":
+          description: Partial content.
+          headers:
+            Content-Range: {$ref: "#/components/headers/ContentRange"}
+            ETag: {$ref: "#/components/headers/ETag"}
+          content:
+            application/vnd.android.package-archive:
+              schema: {type: string, format: binary}
+        "304":
+          description: ETag matched.
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "416":
+          description: Requested range not satisfiable.
+    head:
+      tags: [download]
+      operationId: headRelease
+      summary: HEAD variant of the download (headers only).
+      security: []
+      responses:
+        "200":
+          description: Headers.
+          headers:
+            Accept-Ranges: {$ref: "#/components/headers/AcceptRanges"}
+            ETag: {$ref: "#/components/headers/ETag"}
+            Content-Length: {$ref: "#/components/headers/ContentLength"}
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+
+  /api/v1/admin/releases:
+    post:
+      tags: [admin]
+      operationId: uploadRelease
+      summary: Validate and publish an APK (multipart/form-data).
+      description: |
+        Requires an admin bearer token (only its SHA-256 is stored in the
+        server configuration). The uploaded bytes are streamed to the release
+        directory, hashed, then validated as an APK whose binary manifest must
+        match `versionCode`/`versionName`, the package allowlist and a strict
+        semantic version. Version codes must strictly increase per
+        platform/channel; artifacts are immutable and de-duplicated by SHA-256.
+        The server never signs the APK.
+      security:
+        - adminBearerAuth: []
+      x-error-codes:
+        - missing_token
+        - invalid_admin_token
+        - admin_not_configured
+        - missing_file
+        - invalid_apk
+        - invalid_package
+        - invalid_version
+        - version_code_not_increasing
+        - duplicate_artifact
+        - checksum_mismatch
+        - invalid_parameter
+        - payload_too_large
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file:
+                  type: string
+                  format: binary
+                platform:
+                  type: string
+                  default: android
+                channel:
+                  type: string
+                  default: stable
+                version_name:
+                  type: string
+                  description: Optional cross-check; the APK manifest wins when omitted.
+                version_code:
+                  type: string
+                  description: Optional cross-check; must equal the manifest versionCode.
+                sha256:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+                  description: Optional expected digest of the uploaded bytes.
+                notes:
+                  type: string
+                  maxLength: 2000
+                published_by:
+                  type: string
+                  maxLength: 120
+      responses:
+        "201":
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+    get:
+      tags: [admin]
+      operationId: listReleases
+      summary: List releases (including yanked by default).
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - name: platform
+          in: query
+          schema: {type: string}
+        - name: channel
+          in: query
+          schema: {type: string}
+        - name: include_yanked
+          in: query
+          schema: {type: string, default: "true"}
+      responses:
+        "200":
+          description: Releases.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/admin/releases/{releaseId}/yank:
+    post:
+      tags: [admin]
+      operationId: yankRelease
+      summary: Withdraw a release from update checks.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - name: releaseId
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: {type: string, maxLength: 200}
+      responses:
+        "200":
+          description: Yanked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/admin/releases/{releaseId}/restore:
+    post:
+      tags: [admin]
+      operationId: restoreRelease
+      summary: Restore a yanked release to update checks.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - name: releaseId
+          in: path
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        "200":
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Access token returned by `/auth/exchange` or `/auth/refresh`.
+    adminBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Operator admin token; the server stores only its SHA-256.
+
+  headers:
+    AcceptRanges:
+      schema: {type: string}
+      example: bytes
+    ETag:
+      schema: {type: string}
+      description: Strong ETag equal to the artifact SHA-256 (quoted).
+    ContentDisposition:
+      schema: {type: string}
+      example: attachment; filename=pangguai-android-1.4.0-14.apk
+    ContentRange:
+      schema: {type: string}
+      example: bytes 0-1023/12345678
+    ContentLength:
+      schema: {type: string}
+      example: "12345678"
+
+  responses:
+    BadRequest:
+      description: Malformed or rejected request.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Unauthorized:
+      description: Missing, invalid, expired or revoked credentials.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Gone:
+      description: Registry row exists but the artifact file is unavailable.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: State conflict (version order, duplicate artifact).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    PayloadTooLarge:
+      description: Request body exceeds the configured limit.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    UnsupportedMediaType:
+      description: Content-Type is not JSON (or multipart for admin upload).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    ValidationFailed:
+      description: Schema or semantic validation failed.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    ServiceUnavailable:
+      description: Feature not configured (upstream/admin) or database down.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    UpstreamUnavailable:
+      description: Upstream account service failed or was unreachable.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    InternalError:
+      description: Unexpected server error (no internals leaked).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, requestId]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: validation_failed
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+        requestId:
+          type: string
+          example: "9f2c1a2b3c4d5e6f7a8b9c0d1e2f3a4b"
+
+    HealthResponse:
+      type: object
+      required: [status, version, time, database, schema, uptimeSeconds]
+      properties:
+        status: {type: string, enum: [ok, degraded]}
+        version: {type: string, example: "1.0.0"}
+        time: {type: string, format: date-time}
+        database: {type: string, enum: [ok, unavailable, unexpected]}
+        schema:
+          type: string
+          enum: [ok, not_ready, unknown]
+          description: |
+            `ok` only when `alembic_version` equals the expected head and all
+            key tables/columns are usable. Details are never exposed.
+        uptimeSeconds: {type: integer, minimum: 0}
+        config:
+          type: object
+          description: Present only for `verbose=1`; never contains secrets.
+          x-presence: only when verbose=1
+          additionalProperties: true
+
+    Hlc:
+      type: object
+      additionalProperties: false
+      required: [wall, counter, deviceId]
+      properties:
+        wall:
+          type: integer
+          minimum: 0
+          maximum: 4102444800000
+          description: |
+            Unix milliseconds. In addition to the absolute 2100 limit, the
+            server rejects walls more than `PANGGUAI_HLC_MAX_FUTURE_MS`
+            (default 86400000 = 24h) ahead of its own clock with
+            `422 clock_skew`.
+        counter:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        deviceId:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+
+    ExchangeRequest:
+      type: object
+      additionalProperties: false
+      required: [proof, device]
+      properties:
+        proof:
+          type: string
+          minLength: 8
+          maxLength: 4096
+          description: Short-lived upstream proof. Never a password.
+        proofType:
+          type: string
+          enum: [access_token]
+          default: access_token
+        device:
+          type: object
+          additionalProperties: false
+          required: [deviceKey]
+          properties:
+            deviceKey:
+              type: string
+              pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            name: {type: [string, "null"], maxLength: 120}
+            platform: {type: string, default: android}
+
+    UpstreamRef:
+      type: object
+      additionalProperties: false
+      required: [provider, uid]
+      properties:
+        provider: {type: string, example: pangguai}
+        uid: {type: string, example: "UPSTREAM_UID"}
+
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, upstream, createdAt, lastLoginAt]
+      properties:
+        id: {type: string, pattern: "^usr_[0-9a-f]{32}$"}
+        displayName: {type: string, maxLength: 120}
+        upstream: {$ref: "#/components/schemas/UpstreamRef"}
+        createdAt: {type: string, format: date-time}
+        lastLoginAt: {type: string, format: date-time}
+        phoneMasked:
+          type: string
+          description: |
+            Display-only masked phone, returned only on `/auth/exchange` when
+            `PANGGUAI_UPSTREAM_EXPOSE_PHONE=1`. It is never persisted or logged.
+          example: "138****1234"
+
+    Device:
+      type: object
+      additionalProperties: false
+      required: [deviceKey, name, platform, lastSeenAt, revoked]
+      properties:
+        deviceKey: {type: string, maxLength: 128}
+        name: {type: [string, "null"], maxLength: 120}
+        platform: {type: string}
+        lastSeenAt: {type: string, format: date-time}
+        revoked: {type: boolean}
+        current: {type: boolean}
+
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        [accessToken, tokenType, expiresIn, refreshToken, refreshExpiresIn, user, device]
+      properties:
+        accessToken: {type: string}
+        tokenType: {type: string, enum: [Bearer]}
+        expiresIn: {type: integer, minimum: 0}
+        refreshToken: {type: string}
+        refreshExpiresIn: {type: integer, minimum: 0}
+        user: {$ref: "#/components/schemas/User"}
+        device: {$ref: "#/components/schemas/Device"}
+
+    MeResponse:
+      type: object
+      required: [user, devices, serverTime, settings]
+      properties:
+        user: {$ref: "#/components/schemas/User"}
+        devices:
+          type: array
+          items: {$ref: "#/components/schemas/Device"}
+        serverTime: {type: string, format: date-time}
+        settings:
+          type: object
+          required: [accessTokenTtlSeconds, syncMaxChanges, syncMaxBytes]
+          properties:
+            accessTokenTtlSeconds: {type: integer}
+            syncMaxChanges: {type: integer}
+            syncMaxBytes: {type: integer}
+
+    SyncChange:
+      type: object
+      additionalProperties: false
+      required: [entity, uuid, hlc]
+      properties:
+        entity: {type: string, enum: [folder, placement, history]}
+        uuid:
+          type: string
+          pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          description: Client generated; stored lowercase. Account-scoped.
+        hlc: {$ref: "#/components/schemas/Hlc"}
+        deleted:
+          type: boolean
+          description: Tombstone intent; must not be combined with `fields`.
+        fields:
+          type: object
+          description: |
+            Only the fields being changed. Field names per entity:
+
+            * folder: `name` (1..80), `icon` (nullable token), `sortRank`
+            * placement: `folderUuid` (nullable UUID), `deviceKey` (1..128),
+              `rawName` (1..120), `note` (nullable, <=200), `deviceType`
+              (token), `sortRank`, `lastSeenAt` (nullable epoch ms)
+            * history: `deviceKey`, `rawName`, `deviceType`, `lastSeenAt`
+
+            Unknown field names are rejected. `note: null` clears the note.
+          additionalProperties: true
+
+    SyncPushRequest:
+      type: object
+      additionalProperties: false
+      required: [deviceId, changes]
+      properties:
+        deviceId:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$"
+        changes:
+          type: array
+          maxItems: 200
+          items: {$ref: "#/components/schemas/SyncChange"}
+
+    SyncChangeResult:
+      type: object
+      required: [entity, uuid, applied, revision]
+      properties:
+        entity: {type: string, enum: [folder, placement, history]}
+        uuid: {type: string}
+        applied:
+          type: boolean
+          description: False for a duplicate or stale change; state is unchanged.
+        revision: {type: integer, minimum: 0}
+        reason: {type: string, enum: [duplicate, stale]}
+
+    NormalizedCorrection:
+      type: object
+      required: [entity, uuid, field, from, to, reason]
+      properties:
+        entity: {type: string, enum: [placement]}
+        uuid: {type: string}
+        field: {type: string, enum: [folderUuid]}
+        from: {type: [string, "null"]}
+        to: {type: "null"}
+        reason: {type: string, enum: [folder_missing, folder_deleted]}
+
+    FolderEntity:
+      type: object
+      required: [entity, uuid, name, icon, sortRank, deleted, revision, updatedAt]
+      properties:
+        entity: {type: string, enum: [folder]}
+        uuid: {type: string}
+        name: {type: string}
+        icon: {type: [string, "null"]}
+        sortRank: {type: number}
+        deleted: {type: boolean}
+        revision: {type: integer}
+        updatedAt: {type: string, format: date-time}
+
+    PlacementEntity:
+      type: object
+      required:
+        [entity, uuid, folderUuid, deviceKey, rawName, note, deviceType, sortRank,
+         lastSeenAt, deleted, revision, updatedAt]
+      properties:
+        entity: {type: string, enum: [placement]}
+        uuid: {type: string}
+        folderUuid: {type: [string, "null"]}
+        deviceKey: {type: string}
+        rawName: {type: string}
+        note: {type: [string, "null"]}
+        deviceType: {type: string}
+        sortRank: {type: number}
+        lastSeenAt: {type: [integer, "null"]}
+        deleted: {type: boolean}
+        revision: {type: integer}
+        updatedAt: {type: string, format: date-time}
+
+    HistoryEntity:
+      type: object
+      required:
+        [entity, uuid, deviceKey, rawName, deviceType, lastSeenAt, deleted,
+         revision, updatedAt]
+      properties:
+        entity: {type: string, enum: [history]}
+        uuid: {type: string}
+        deviceKey: {type: string}
+        rawName: {type: string}
+        deviceType: {type: string}
+        lastSeenAt: {type: [integer, "null"]}
+        deleted: {type: boolean}
+        revision: {type: integer}
+        updatedAt: {type: string, format: date-time}
+
+    SyncEntities:
+      type: object
+      required: [folders, placements, history]
+      properties:
+        folders:
+          type: array
+          items: {$ref: "#/components/schemas/FolderEntity"}
+        placements:
+          type: array
+          items: {$ref: "#/components/schemas/PlacementEntity"}
+        history:
+          type: array
+          items: {$ref: "#/components/schemas/HistoryEntity"}
+
+    SyncPushResponse:
+      type: object
+      required: [deviceId, serverRevision, results, normalized, entities]
+      properties:
+        deviceId: {type: string}
+        serverRevision: {type: integer, minimum: 0}
+        results:
+          type: array
+          items: {$ref: "#/components/schemas/SyncChangeResult"}
+        normalized:
+          type: array
+          items: {$ref: "#/components/schemas/NormalizedCorrection"}
+        entities: {$ref: "#/components/schemas/SyncEntities"}
+
+    SyncPullResponse:
+      type: object
+      required:
+        [serverRevision, since, nextCursor, hasMore, folders, placements, history]
+      properties:
+        serverRevision: {type: integer, minimum: 0}
+        since: {type: integer, minimum: 0}
+        nextCursor: {type: integer, minimum: 0}
+        hasMore: {type: boolean}
+        folders:
+          type: array
+          items: {$ref: "#/components/schemas/FolderEntity"}
+        placements:
+          type: array
+          items: {$ref: "#/components/schemas/PlacementEntity"}
+        history:
+          type: array
+          items: {$ref: "#/components/schemas/HistoryEntity"}
+
+    Release:
+      type: object
+      required:
+        [id, platform, channel, versionName, versionCode, packageName, fileName,
+         size, sha256, publishedAt, publishedBy, yanked, yankedAt, yankReason,
+         notes, downloadUrl]
+      properties:
+        id: {type: integer}
+        platform: {type: string}
+        channel: {type: string}
+        versionName: {type: string}
+        versionCode: {type: integer}
+        packageName: {type: string}
+        fileName: {type: string}
+        size: {type: integer}
+        sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+        publishedAt: {type: string, format: date-time}
+        publishedBy: {type: string}
+        yanked: {type: boolean}
+        yankedAt: {type: [string, "null"], format: date-time}
+        yankReason: {type: [string, "null"]}
+        notes: {type: [string, "null"]}
+        downloadUrl: {type: string}
+
+    ReleaseResponse:
+      type: object
+      required: [release]
+      properties:
+        release: {$ref: "#/components/schemas/Release"}
+
+    ReleaseListResponse:
+      type: object
+      required: [releases, serverTime]
+      properties:
+        releases:
+          type: array
+          items: {$ref: "#/components/schemas/Release"}
+        serverTime: {type: string, format: date-time}
+
+    UpdateResponse:
+      type: object
+      required: [updateAvailable, platform, channel, currentVersionCode, serverTime, latest]
+      properties:
+        updateAvailable: {type: boolean}
+        platform: {type: string}
+        channel: {type: string}
+        currentVersionCode: {type: integer}
+        serverTime: {type: string, format: date-time}
+        latest:
+          oneOf:
+            - $ref: "#/components/schemas/Release"
+            - type: "null"

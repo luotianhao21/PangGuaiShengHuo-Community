@@ -1,0 +1,83 @@
+# fixtures/status-codes.yaml — 状态/文案映射夹具（脱敏）
+# 来源：DEX 常量 + 反编译三元表达式；未含真实响应样本
+
+device_status:
+  field: workStatus
+  model: "com.srap.wash.logic.model.LatestUsedResponse$Data"
+  mapping:
+    - { value: 10,   label: "空闲", label_en: idle,  states: ["可下单"], confidence: observed }
+    - { value: "*",  label: "忙碌", label_en: busy,  states: ["占用中"], confidence: observed,
+        note: "非 10 的一切取值都落到 busy；完整枚举未知" }
+  ui:
+    priority: ["residualTime(mm:ss)", "workStatus(空闲/忙碌)"]
+    busy_text: "该洗衣机正在使用中..."
+    icons:
+      idle: "C0806.f2692 (未解析具体 drawable)"
+      busy: "C0806.f2691 (未解析具体 drawable)"
+  evidence: "ev_4a1076aba68bdf3413d570b107bb5469eb291a5e4d65e9b42c26cb971ed89f4e"
+
+sold_stock_state:
+  # 仅知字段存在，取值未知
+  - { field: soldState,  model: GoodsDetailsResponse$Data, confidence: unknown }
+  - { field: stockState, model: GoodsSkusResponse$Data,    confidence: unknown }
+
+order_status:
+  field: orderStatus
+  labels_observed: ["待支付", "已支付", "已完成", "订单超时"]
+  code_mapping: unknown
+  evidence: "com.srap.wash.obf.ᛱᛱᲈᲁᛵ#ᛱᛱᛱᛱᲁ"
+
+pay_result:
+  field: resultStatus
+  model: "com.srap.wash.logic.model.PayResult(resultStatus, result, memo)"
+  labels_observed:
+    - "支付成功"
+    - "支付失败"
+    - "支付未完成"
+    - "支付结果确认中"
+    - "用户取消"
+    - "重复请求"
+    - "参数错误"
+    - "网络连接异常"
+    - "系统繁忙，请稍后再试"
+    - "处理成功"
+  mapping_guess:      # 推断：支付宝 resultStatus 标准语义
+    "9000": "支付成功"
+    "8000": "支付结果确认中"
+    "6004": "支付结果确认中"
+    "4000": "支付失败"
+    "6001": "用户取消"
+    "6002": "网络连接异常"
+    "5000": "重复请求"
+    "4001": "参数错误"
+    "default": "系统繁忙，请稍后再试"
+  confidence: inferred
+  caveat: "字节码中未见显式整数常量表；必须用沙箱回调验证"
+  evidence: "com.srap.wash.obf.ᛱᛱᲀᛷᲁ#ᛱᛱᛱᛱᛴ + com.srap.wash.obf.ᛱᛱᤝᛴᲁ#handleMessage"
+
+scan_errors:
+  - { text: "无效二维码", confidence: observed }
+  - { text: "无效设备", confidence: observed, path: "Toast + navigate(home)" }
+  - { text: "商品ID异常", confidence: observed }
+  - { text: "数据异常", confidence: observed }
+  - { text: "参数错误", confidence: observed }
+  - { text: "网络连接异常", confidence: observed }
+  - { text: "系统繁忙，请稍后再试", confidence: observed }
+  - { text: "异常", confidence: observed }
+
+countdown_contract:
+  broadcast_action: "com.srap.wash.UPDATE_TIME"
+  extras:
+    - { key: "residualTime", type: long, unit: second }
+    - { key: "id", type: int }
+  tick_ms: 1000
+  stop: "residual <= 0 → stopForeground(2)"
+  notification:
+    title: "洗衣倒计时"
+    text: "剩余洗衣时间：{mm:ss}"
+    progress_max: 100
+    progress_value: "residual / total * 100"
+    ongoing: true
+  evidence:
+    - "ev_afdcc70f6dc7f71943a58119ff696d32d13af898d636a6a890e12dbb5ba84fa6"
+    - "ev_ce02b0d474a0a9763d19fc32b15f12d771d525892f81b7d17903102d134afc14"

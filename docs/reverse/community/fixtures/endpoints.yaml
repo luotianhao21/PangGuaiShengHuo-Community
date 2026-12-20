@@ -1,0 +1,145 @@
+# fixtures/endpoints.yaml — 脱敏端点夹具
+# 来源：社区版 APK 注解目录逐字节还原（python p18.py）
+# 用途：新客户端契约对齐；不含任何真实凭据
+meta:
+  source_apk_sha256: "0cc6c1bf262f92f8a071b3e56ddcb68da49e6638441482e1028134b9d7c39082"
+  interface_class: "com.srap.wash.obf.ᛱᛱᛲᲈᛷ"     # R8 混淆后的 Retrofit interface
+  interface_source_name: "com.srap.wash.module.IElecBillNetworkRepo"  # 由 Kotlin 空断言文案保留
+  base_url: "https://userapi.qiekj.com"
+  http_method: "POST"          # 推断，见 findings.yaml
+  body_encoding: "form-urlencoded"   # 推断
+  auth:
+    header:
+      Authorization: "sha256-hex(canonical)"
+      Version: "1.60.3"
+      channel: "android_app"
+      timestamp: "<epoch-millis>"
+    query:
+      token: "<washPrefs.Token>"
+      appSecret: "<REDACTED_APP_SECRET>"
+      channel: "android_app"
+      timestamp: "<epoch-millis>"
+      version: "1.60.3"
+    canonical_template: "appSecret=<REDACTED_APP_SECRET>&channel=android_app&timestamp={ts}&token={token}&version=1.60.3&"
+
+endpoints:
+  - name: order_list
+    path: "order/list"
+    method: POST
+    params:                       # 顺序即 DEX 原型顺序；名称为推断
+      - { i: 0, type: int,    name_guess: page,   note: "页码，从 1 起（推断）" }
+      - { i: 1, type: int,    name_guess: size,   note: "页大小" }
+      - { i: 2, type: string, name_guess: status, note: "订单状态筛选，空串表示全部（推断）" }
+      - { i: 3, type: string, name_guess: token }
+    response: OrderListResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: order_detail
+    path: "order/detail"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: orderNo }
+      - { i: 1, type: string, name_guess: token }
+    response: OrderDetailResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: goods_scan_v2
+    path: "goods/scan/v2"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: qr, note: "扫码原文，客户端不解析" }
+      - { i: 1, type: string, name_guess: token }
+    response: GoodsScanResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: goods_normal_details
+    path: "goods/normal/details"
+    method: POST
+    params:
+      - { i: 0, type: int,    name_guess: goodsId }
+      - { i: 1, type: string, name_guess: token }
+    response: GoodsDetailsResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: goods_normal_skus
+    path: "goods/normal/skus"
+    method: POST
+    params:
+      - { i: 0, type: int,    name_guess: goodsId }
+      - { i: 1, type: string, name_guess: token }
+    response: GoodsSkusResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: goods_latest_used
+    path: "goods/latestUsed"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: scope, note: "语义未知：可能是 userId 或 orgId" }
+      - { i: 1, type: string, name_guess: token }
+    response: LatestUsedResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+    caveat: "返回单对象（无 total/items），不能承载完整历史"
+
+  - name: trade_create
+    path: "trade/create"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: goodsId }
+      - { i: 1, type: string, name_guess: skuId }
+      - { i: 2, type: string, name_guess: token }
+    response: CreateTradeResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: pay_unify_prepay
+    path: "pay/unify/prePay"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: orderId }
+      - { i: 1, type: int,    name_guess: payChannel, note: "通道枚举未知" }
+      - { i: 2, type: string, name_guess: token }
+    response: PrePayResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: user_reg
+    path: "user/reg"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: phone }
+      - { i: 1, type: string, name_guess: smsCode }
+      - { i: 2, type: string, name_guess: extra, note: "语义未知（channel? deviceId?）" }
+    response: UserRegResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: user_info
+    path: "user/info"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: token }
+    response: UserInfoResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: common_sms_send_code
+    path: "common/sms/sendCode"
+    method: POST
+    params:
+      - { i: 0, type: string, name_guess: phone }
+      - { i: 1, type: string, name_guess: scene, note: "场景码未知" }
+    response: SendSmsCodeResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+  - name: message_index_list
+    path: "message/index/list"
+    method: POST
+    params:
+      - { i: 0, type: int,    name_guess: page }
+      - { i: 1, type: string, name_guess: token }
+    response: MessageListResponse
+    confidence: { path: observed, params: observed, names: inferred, method: inferred }
+
+not_endpoints:
+  # 这些是 Compose Navigation 路由，不是 HTTP 路径（易混淆，特此列出）
+  - { route: "home",               kind: nav }
+  - { route: "scan/code",          kind: nav }
+  - { route: "detail/{goodsId}",   kind: nav, args: [goodsId] }
+  - { route: "login/code/{phone}", kind: nav, args: [phone] }
+  - { route: "login/code/",        kind: nav_prefix }

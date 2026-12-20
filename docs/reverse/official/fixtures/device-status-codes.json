@@ -1,0 +1,61 @@
+{
+  "source": [
+    "com.qiekj.user.ui.activity.scan.LockingAct.createObserver$lambda$3",
+    "com.qiekj.user.ui.activity.scan.LockingAct.createObserver$lambda$8",
+    "com.qiekj.user.ui.activity.scan.DeviceStartupAct.createObserver$lambda$38",
+    "com.qiekj.user.entity.scan.ShowerSync"
+  ],
+  "apk_sha256": "c08e572c14c8d9c93a4313305d2b9a2899db2943c1058e8b9b5eba081855ee03",
+  "confidence": "high",
+  "device_error_code": {
+    "field": "GoodsDetail.deviceErrorCode",
+    "map": {
+      "": {"state": "idle", "message": null},
+      "2": {"state": "busy", "message": "设备工作中，请更换设备使用"},
+      "7": {"state": "reserved", "message": "设备被预约，请更换设备使用"},
+      "-100": {"state": "unknown", "message": "连接超时了"},
+      "4000": {"state": "maintenance", "sub": "unbound", "message": "设备未绑定，请联系商家绑定后再使用"},
+      "4107": {"state": "maintenance", "sub": "fault", "message": "设备故障，请联系商家处理"},
+      "4111": {"state": "maintenance", "sub": "disabled", "message": "设备已停用，请联系商家处理"},
+      "4204": {"state": "offline", "message": "设备离线，请检查设备是否通电（若刚通电需要等待约3分钟设备才可联网完成）", "ble_fallback": "isBluetooth==1 -> isOffline=true"},
+      "5023": {"state": "maintenance", "sub": "outside_open_hours", "message": "deviceErrorMsg + 营业时间(newOpenRules[].weekRules+openTimes)"}
+    },
+    "fallback": "其它码：deviceErrorMsg（空则「设备故障，请更换设备使用」），展示 故障码【code】"
+  },
+  "state_mapping": {
+    "idle": "deviceErrorCode 为空",
+    "busy": ["deviceErrorCode==2", "shower workStatus==3", "shower status in {3,5} while session active"],
+    "reserved": ["deviceErrorCode==7"],
+    "offline": ["deviceErrorCode==4204"],
+    "maintenance": ["4107", "4111", "4000", "5023"],
+    "unknown": ["-100", "其它未列出码"]
+  },
+  "shower_sync": {
+    "fields": ["amount", "identify", "status", "workStatus"],
+    "workStatus": {
+      "1": {"state": "idle", "action": "enter AfterPayUseAct"},
+      "2": {"state": "active_self", "action": "StartStatusAct.afterStart"},
+      "3": {"state": "busy", "action": "toast 设备工作中"},
+      "null": {"state": "idle", "action": "enter AfterPayUseAct"}
+    },
+    "status": {
+      "3": {"state": "ended", "action": "afterPay/creating when amount>0 && identify non-empty"},
+      "5": {"state": "ended", "action": "afterPay/creating when amount>0 && identify non-empty"},
+      "6": {"state": "fault", "action": "PayStateAct.startFault"},
+      "other": {"state": "running", "action": "repoll water/shower sync in 1500ms"}
+    }
+  },
+  "remaining_time": {
+    "source": ["OrderDetailsBean.completeTime", "tradeOrderItem[0].compleTime"],
+    "format": "yyyy-MM-dd HH:mm:ss",
+    "display": "mm:ss (local CountDownTimer)",
+    "pollable": false,
+    "unknown": "GoodsDetail.remainTime(int) has no consumer in sampled code"
+  },
+  "polling": {
+    "goods/water/sync": {"interval_ms": 1500, "until": "status in {3,5,6}"},
+    "goods/shower/sync": {"interval_ms": 1500, "until": "status in {3,5,6}"},
+    "machine/msg/sync": {"interval_ms": 1000, "until": "state==OK (case-insensitive) or code==01", "timeout_ms": 15000},
+    "machine/device_is_start": {"mode": "one-shot"}
+  }
+}

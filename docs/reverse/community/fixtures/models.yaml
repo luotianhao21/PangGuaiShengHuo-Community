@@ -1,0 +1,196 @@
+# fixtures/models.yaml — 响应模型骨架（脱敏，值全为占位）
+# 字段名来自各模型类的 Kotlin toString 常量（顺序即声明顺序）
+# 类型来自 DEX 字段描述符（String/int/long 等）；★ 表示"类型未知/需实测确认"
+
+base:
+  BaseDataResponse: { code: "<int>", msg: "<string>", data: "<object>" }
+  BaseListResponse: { code: "<int>", msg: "<string>", data: { total: "<int>", items: "<array>" } }
+
+GoodsScanResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    id: "<PLACEHOLDER_GOODS_ID>"
+    shopId: "<PLACEHOLDER_SHOP_ID>"
+    categoryCode: "<PLACEHOLDER_CATEGORY_CODE>"    # 四类设备分类的主判据（取值未知）
+    categoryName: "<PLACEHOLDER_CATEGORY_NAME>"
+    type: "<PLACEHOLDER_TYPE>"
+    shopCanReserve: "<bool>"
+    shopWhitelist: "<bool>"
+    mpPositionType: "<int>"
+    shopType: "<int>"
+    jumpToAlipayFlag: "<int|bool>"
+    jumpToAlipayFlag2: "<int|bool>"
+
+GoodsDetailsResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    goodsId: "<PLACEHOLDER_GOODS_ID>"
+    name: "<设备名，如 3号洗衣机>"
+    categoryCode: "<PLACEHOLDER_CATEGORY_CODE>"
+    subCategoryId: "<int>"
+    orgId: "<PLACEHOLDER_ORG_ID>"
+    orgName: "<门店/网点名>"
+    orgAttribute: "<int>"
+    positionId: "<int>"
+    soldState: "<int>"          # 可售状态，取值未知
+    stockType: "<int>"
+    payTypes: "<int|array>"
+    createTime: "<epoch-ms|string>"
+    deviceId: "<PLACEHOLDER_DEVICE_ID>"
+    communication: "<int|string>"   # 通信方式（4G/蓝牙…）
+    brandName: "<string>"
+    brandLogo: "<url>"
+    brandExposure: "<int>"
+    serviceTelephone: "<string>"
+
+GoodsSkusResponse:
+  code: "<int>"
+  data:
+    skuId: "<PLACEHOLDER_SKU_ID>"
+    name: "<项目名，如 标准洗>"
+    feature: "<string>"
+    price: "<int|decimal>"            # 单位推断为分
+    vipDiscountPrice: "<int|decimal>"
+    discountPrice: "<int|decimal>"
+    vipDiscount: "<int>"
+    discount: "<int>"
+    unit: "<string>"                  # 如 次 / 分钟
+    stockState: "<int>"
+  msg: "<string>"
+
+LatestUsedResponse:
+  code: "<int>"
+  data:                                # 注意：单对象，无 total/items
+    goodsId: "<PLACEHOLDER_GOODS_ID>"
+    goodsName: "<设备名>"
+    orgId: "<PLACEHOLDER_ORG_ID>"
+    orgName: "<网点名>"
+    workStatus: 10                     # 10=空闲，其余=忙碌（observed）
+  msg: "<string>"
+
+CreateTradeResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    tradeType: "<int>"
+    tradeNo: "<PLACEHOLDER_TRADE_NO>"
+    orderId: "<PLACEHOLDER_ORDER_ID>"
+
+PrePayResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    exist: "<bool>"                    # 是否已有预支付单（推断）
+    messageId: "<PLACEHOLDER_MESSAGE_ID>"
+    gateway: "<string>"                # 通道标识，取值未知
+    prepayParam: "<ALIPAY_ORDER_STRING_PLACEHOLDER>"   # 交给 PayTask.payV2
+
+ReserveResponse:
+  remainPower: "<long|int>"            # 剩余可用时长/电量（语义推断）
+
+UserRegResponse:
+  code: "<int>"
+  msg: "<string>"
+  data: { token: "<PLACEHOLDER_TOKEN>" }
+
+UserInfoResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    autoId: "<int>"
+    id: "<PLACEHOLDER_USER_ID>"
+    userName: "<昵称>"
+    sex: "<int>"
+    birthday: "<string>"
+    phone: "<MASKED_PHONE 138****0000>"
+    headImageId: "<string>"
+    balance: "<int|decimal>"
+    unCompleteOrders: "<int>"
+    hasVip: "<bool>"
+    registerTime: "<epoch-ms|string>"
+    newBirthday: "<string>"
+    gender: "<int>"
+    vocation: "<string>"
+    vocationId: "<int>"
+    hasCertificate: "<bool>"
+
+SendSmsCodeResponse:
+  code: "<int>"
+  msg: "<string>"
+  data: null                            # 未见字段，仅占位
+
+OrderListResponse:
+  code: "<int>"
+  msg: "<string>"
+  data:
+    total: "<int>"
+    items:
+      - id: "<int>"
+        orderNo: "<PLACEHOLDER_ORDER_NO>"
+        orderType: "<int>"
+        orderStatus: "<int>"
+        createTime: "<epoch-ms|string>"
+        markPrice: "<int|decimal>"
+        payPrice: "<int|decimal>"
+        machineType: "<int>"
+        machineName: "<string>"
+        shopAutoId: "<int>"
+        shopId: "<PLACEHOLDER_SHOP_ID>"
+        shopName: "<string>"
+        isBluetooth: "<bool>"
+        markMinutes: "<int>"
+        machineFunctionName: "<string>"
+        parentTypeId: "<int>"
+
+OrderDetailResponse:
+  code: "<int>"
+  data:
+    id: "<int>"
+    orderNo: "<PLACEHOLDER_ORDER_NO>"
+    orderType: "<int>"
+    orderStatus: "<int>"
+    createTime: "<epoch-ms|string>"
+    completeTime: "<epoch-ms|string>"
+    finishTime: "<epoch-ms|string>"
+    markPrice: "<int|decimal>"
+    payPrice: "<int|decimal>"
+    machineType: "<int>"
+    machineName: "<string>"
+    shopAutoId: "<int>"
+    shopId: "<PLACEHOLDER_SHOP_ID>"
+    shopName: "<string>"
+    isBluetooth: "<bool>"
+    markMinutes: "<int>"
+    machineFunctionName: "<string>"
+    parentTypeId: "<int>"
+    lineItems:
+      - goodsId: "<PLACEHOLDER_GOODS_ID>"
+        skuId: "<PLACEHOLDER_SKU_ID>"
+        skuName: "<string>"
+        originPrice: "<int|decimal>"
+        discountPrice: "<int|decimal>"
+        realPrice: "<int|decimal>"
+  msg: "<string>"
+
+MessageListResponse:
+  code: "<int>"
+  data:
+    message:
+      id: "<int>"
+      userId: "<PLACEHOLDER_USER_ID>"
+      content: "<string>"
+      subtypeId: "<int>"
+      msgKey: "<string>"
+      read: "<bool>"
+      createTime: "<epoch-ms|string>"
+      readTime: "<epoch-ms|string>"
+    order:
+      orderNo: "<PLACEHOLDER_ORDER_NO>"
+      goodsCategory: "<int|string>"    # 全包唯一 goodsCategory 出现处
+      shopName: "<string>"
+      skuName: "<string>"
+      goodsName: "<string>"
+      finishTime: "<epoch-ms|string>"
+  msg: "<string>"

@@ -1,0 +1,26 @@
+{
+  "_comment": "Structure sample for POST goods/scan/v2 response. Field names are observed from com.qiekj.user.entity.home.ScanV2Bean; all values are placeholders.",
+  "code": 0,
+  "msg": "success",
+  "data": {
+    "id": "GOODS_ID_PLACEHOLDER",
+    "type": "TYPE_PLACEHOLDER",
+    "categoryCode": "04",
+    "categoryName": "饮水机",
+    "shopId": 10001,
+    "shopWhitelist": "WHITELIST_PLACEHOLDER",
+    "mpPositionType": 0,
+    "shopCanReserve": false,
+    "jumpToAlipayFlag": false,
+    "jumpToAlipayFlag2": false,
+    "jumpToDevicePageFlag": false
+  },
+  "routing": {
+    "jumpToAlipayFlag2": "alipayqr://platformapi/startapp?saId=10000007",
+    "jumpToDevicePageFlag": "alipays://platformapi/startapp?appId=2018072460764274&page=pages/skipNew/skipNew&query=<encoded>",
+    "default": "ScanAdxGate -> LockingAct(goodsId=data.id)"
+  },
+  "source": "com.qiekj.user.ui.activity.scan.HomeScanCodeAct",
+  "confidence": "high",
+  "unknown_fields": ["type", "mpPositionType", "shopWhitelist"]
+}

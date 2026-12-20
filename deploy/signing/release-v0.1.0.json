@@ -1,0 +1,67 @@
+{
+  "schema": "pangguai.release-record/1",
+  "product": "PangGuaiShengHuo-Community",
+  "version_name": "0.1.0",
+  "version_code": 1,
+  "application_id": "io.github.luotianhao21.pangguai.community",
+  "built_at": "2026-12-20T22:01:18+08:00",
+  "recorded_at": "2026-12-20T22:04:00+08:00",
+  "artifact": {
+    "dist_path": "dist/PangGuaiShengHuo-Community-v0.1.0.apk",
+    "build_path": "app/build/outputs/apk/release/app-release.apk",
+    "bytes": 3255081,
+    "sha256": "e53cd024b5b7e19d41b1dd48cf7e8b601cf04301b3b302632b7bd86d51eb60bf",
+    "dist_copy_identical": true
+  },
+  "signing": {
+    "alias": "pangguai-release",
+    "certificate_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
+    "certificate_dn": "CN=PangGuai Community, OU=Release Engineering, O=PangGuaiShengHuo-Community, L=Beijing, ST=Beijing, C=CN",
+    "not_android_debug": true,
+    "schemes_verified": ["v2", "v3"],
+    "v1_note": "v1 is not required at minSdk 26 and is not part of the verification set; v2+v3 are both present.",
+    "keystore_location": "outside the repository (%USERPROFILE%\\.config\\pangguai\\signing), owner-only ACL",
+    "gradle_properties": ["PANGGUAI_KEYSTORE_FILE", "PANGGUAI_KEYSTORE_PASSWORD", "PANGGUAI_KEY_ALIAS", "PANGGUAI_KEY_PASSWORD"]
+  },
+  "verification": {
+    "tool": "deploy/scripts/verify_release_apk.ps1",
+    "result": "PASS",
+    "checks": [
+      "applicationId = io.github.luotianhao21.pangguai.community",
+      "no .debug suffix",
+      "versionCode = 1",
+      "versionName = 0.1.0",
+      "apksigner verify exit 0",
+      "v2 scheme present",
+      "v3 scheme present",
+      "signer certificate SHA-256 = release certificate",
+      "signer is not CN=Android Debug",
+      "certificate DN contains PangGuai Community",
+      "no 'debug-fallback' literal in classes*.dex"
+    ]
+  },
+  "manifest": {
+    "label": "胖乖生活社区版",
+    "launchable_activity": "io.github.luotianhao21.pangguai.community.MainActivity",
+    "compile_sdk": 37,
+    "target_sdk": 37,
+    "min_sdk": 26,
+    "native_code": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+  },
+  "build": {
+    "command": "gradle -p . :app:assembleRelease --no-daemon --console=plain",
+    "duration": "2m24s",
+    "java": "Temurin 21.0.13.1+2 (.tools/jdk)",
+    "gradle": "9.9.4 (.tools/gradle)",
+    "agp": "9.5.3",
+    "api_base_url": "http://124.221.150.117/pangguai-community/ (default; no -Ppangguai.apiBaseUrl override)",
+    "git": "repository has no commits (unborn HEAD); artifact identity is this record plus the sha256",
+    "signing_env": "loaded from the external credentials file into the build process only"
+  },
+  "not_done_here": [
+    "no upload to 124.221.150.117",
+    "no GitHub release / repository creation",
+    "no APK installation on a physical device (emulator smoke used the debug build)"
+  ],
+  "public_distribution_note": "Publish this sha256 and certificate SHA-256 together with the APK; UpdateVerifier.verifyPackageIdentity rejects any future package whose signer set does not intersect this one."
+}

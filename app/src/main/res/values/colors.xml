@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pg_window_background">#FFF7F8FA</color>
+    <color name="pg_launcher_background">#FF3482FF</color>
+</resources>

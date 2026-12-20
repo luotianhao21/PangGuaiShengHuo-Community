@@ -1,0 +1,46 @@
+{
+  "schema": "pangguai.release-signing-identity/1",
+  "generated_at": "2026-12-20T21:50:23Z",
+  "purpose": "Public identity of the PangGuai release signing certificate. No secret material.",
+  "alias": "pangguai-release",
+  "key_algorithm": "RSA",
+  "key_size_bits": 4096,
+  "signature_algorithm": "SHA256withRSA",
+  "subject": "CN=PangGuai Community, OU=Release Engineering, O=PangGuaiShengHuo-Community, L=Beijing, ST=Beijing, C=CN",
+  "issuer": "CN=PangGuai Community, OU=Release Engineering, O=PangGuaiShengHuo-Community, L=Beijing, ST=Beijing, C=CN",
+  "self_signed": true,
+  "serial_number": "44D7DF878E2F1884",
+  "not_before": "2026-12-20T13:50:23Z",
+  "not_after": "2054-05-07T13:50:23Z",
+  "validity_days": 10000,
+  "certificate_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
+  "certificate_sha1": "C5:11:03:FE:91:B3:48:80:CB:16:58:EE:1F:FC:A3:02:F7:10:69:47",
+  "certificate_der_bytes": 1485,
+  "verification": {
+    "keytool_list": "SHA256 fingerprint read from `keytool -list -v`",
+    "independent": "SHA-256 over the DER decoded from certificate.pem (python hashlib)",
+    "agree": true
+  },
+  "storage": {
+    "keystore": "%USERPROFILE%\\.config\\pangguai\\signing\\pangguai-release.p12",
+    "credentials": "%USERPROFILE%\\.config\\pangguai\\signing\\credentials.env",
+    "certificate_pem": "%USERPROFILE%\\.config\\pangguai\\signing\\certificate.pem",
+    "in_repository": false,
+    "acl": "inheritance removed, single ACE for the owner account"
+  },
+  "gradle_properties": [
+    "PANGGUAI_KEYSTORE_FILE",
+    "PANGGUAI_KEYSTORE_PASSWORD",
+    "PANGGUAI_KEY_ALIAS",
+    "PANGGUAI_KEY_PASSWORD"
+  ],
+  "required_apk_facts": {
+    "applicationId": "io.github.luotianhao21.pangguai.community",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "signer_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
+    "must_not_be": "CN=Android Debug",
+    "signature_schemes": ["v2", "v3"]
+  },
+  "rotation_note": "Replacing this key breaks updates for installed users (UpdateVerifier.verifyPackageIdentity intersects signer sets). Use apksigner rotate lineage or an explicit migration plan."
+}

@@ -1,0 +1,38 @@
+{
+  "source": "com.qiekj.user.p003enum.GoodsTypeEnum",
+  "apk_sha256": "c08e572c14c8d9c93a4313305d2b9a2899db2943c1058e8b9b5eba081855ee03",
+  "confidence": "high",
+  "four_types": {
+    "wash_dry": {"codes": ["00", "02"], "note": "洗衣机与烘干机为两个独立类型；组合见 combination"},
+    "water": {"codes": ["04"], "note": "饮水机，后付费"},
+    "shower": {"codes": ["08"], "note": "淋浴，后付费"},
+    "hair": {"codes": ["03"], "note": "吹风机"}
+  },
+  "all_codes": [
+    {"code": "00", "enum": "WASH_Goods", "name": "洗衣机", "landing": "WashSkuAct"},
+    {"code": "01", "enum": "SHOE_Goods", "name": "洗鞋机", "landing": "WashSkuAct"},
+    {"code": "02", "enum": "DRYER_Goods", "name": "烘干机", "landing": "DryerSkuNewAct"},
+    {"code": "03", "enum": "HAIR_Goods", "name": "吹风机", "landing": "HairGoodsSkuNewAct"},
+    {"code": "04", "enum": "WATER_Goods", "name": "饮水机", "landing": "AfterPayUseAct"},
+    {"code": "05", "enum": "CHARGE_Goods", "name": "充电桩", "landing": "WebViewAct(CHARGE_H5*)"},
+    {"code": "08", "enum": "SHOWER_Goods", "name": "淋浴", "landing": "AfterPayUseAct"},
+    {"code": "09", "enum": "DISPENSER_Goods", "name": "投放器", "landing": "unknown"},
+    {"code": "11", "enum": "AIRCON_Goods", "name": "空调", "landing": "WebViewAct(LEASE_AIRCON_H5)"},
+    {"code": "1001", "enum": "DETERGENT", "name": "洗衣液", "landing": "unknown"},
+    {"code": "1002", "enum": "DISINFECTANT", "name": "除菌液", "landing": "unknown"},
+    {"code": "1003", "enum": "SOFTENER", "name": "柔顺剂", "landing": "unknown"}
+  ],
+  "combination": {
+    "mechanism": "attach/combine orders under one combineNo; wash then optionally dry",
+    "confidence": "medium",
+    "evidence": ["goods/attachList/v3", "trade/combine/detail", "OrderItemBean.combineNo"],
+    "note": "服务端是否自动续烘未在客户端体现（unknown）"
+  },
+  "goods_detail_fields": [
+    "categoryCode", "machineId", "imei", "goodsId", "shopId", "orgId",
+    "isBluetooth", "isReserve", "tradeMain", "payModel", "payTypes", "stockType",
+    "deviceErrorCode", "deviceErrorMsg", "payment", "remainTime",
+    "supportAppUserFinish", "userShowUseWaterDetail", "extAttr", "newOpenRules",
+    "chargingPile", "communication", "announcementContent", "consumerServiceVOs"
+  ]
+}

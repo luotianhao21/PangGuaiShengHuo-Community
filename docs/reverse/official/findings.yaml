@@ -1,0 +1,370 @@
+# Machine-readable findings for the official PangGuai APK (com.qiekj.user 1.152.0 / 403).
+# All values are derived from static analysis of the shipped artifact. Secrets are masked.
+# confidence: high = direct source read; medium = cross-class inference; low = naming/string inference.
+# evidence: REA evidence ids or local artifact references (see 06-evidence-index.md).
+
+meta:
+  apk: "胖乖生活 - 官方版.apk"
+  package: com.qiekj.user
+  version_name: "1.152.0"
+  version_code: 403
+  sha256: c08e572c14c8d9c93a4313305d2b9a2899db2943c1058e8b9b5eba081855ee03
+  engine: jadx-headless-mcp 0.8.0 (artifact sha256 4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372)
+  class_count: 62954
+  dex_class_defs: 112530
+  dex_methods: 647439
+  base_urls:
+    HOST_URL: "https://userapi.qiekj.com/"
+    LOCAL_LIFE_HOST: "https://stars.qiekj.com/"
+    MALL_HOST_URL: "https://qemyapi.qiekj.com/"
+    H5_HOST: "https://h5.qiekj.com/"
+    H5_USER_HOST: "https://h5user.qiekj.com/"
+    AI_API_HOST: "https://ai-api.qiekj.com/"
+    IM_SERVER_HOST: "imserver.qiekj.com"
+    debug_yapi: "http://yapi.qiekj.com/mock/11/"
+    debug_lan: "http://192.168.10.25:8888"
+  evidence:
+    - ev_fdc34f4eb1fd5e91c2284319cb333272023ccb63e69cf02e2183701aabf4d4a3
+    - local:.work/re/official/src/com/qiekj/user/BuildConfig.java
+
+request_envelope:
+  content_type: "application/x-www-form-urlencoded;charset=UTF-8"
+  auth_header: Authorization
+  token_also_in_body: true
+  headers:
+    Authorization: "<TOKEN>"
+    Version: "<versionName>"
+    channel: "android_app"
+    phoneBrand: "<device brand>"
+    deviceId: "<OAID>"
+    timestamp: "<epoch millis>"
+    sign: "<SHA256 hex>"
+    User-Agent: "<built UA>"
+  sign_algorithm:
+    formula: "SHA256('appSecret=' + SECRET + '&channel=android_app&timestamp=' + ts + '&token=' + token + '&version=' + versionName + '&' + url.encodedPath)"
+    secret: "<SECRET:redacted>"
+    confidence: high
+    evidence: ev_022d50c8b2764843133b61a5088934bd2f839109c6774af964e1d797273a2152
+  order_risk_sign:
+    paths:
+      - /goods/shower/unlock
+      - /goods/water/unlock
+      - /trade/create
+    formula: "SHA256('appSecret=' + LOCATION_SECRET + '&categoryCode=' + h + '&channel=android_app&imei=' + h + '&lat=' + h + '&lng=' + h + '&timestamp=' + ts + '&token=' + token + '&version=' + v + '&' + path)"
+    secret: "<LOCATION_SECRET:redacted>"
+    headers: [orderRiskSign, orderRiskTimestamp]
+    confidence: high
+  dead_code_signer:
+    class: com.qiekj.user.http.interceptor.SignInterceptor
+    mechanism: "sorted k=v list + _timestamp + _appid=<redacted>; joined with '&'; SHA-1"
+    registered: false
+    confidence: high
+    evidence: ev_cf4a766a0c9236882f7653be3a4d9ca4872732278e33fab4d3da51fdb9c69574
+
+token:
+  storage: "MMKV.verify defaultMMKV key 'token'"
+  class: com.qiekj.user.manager.CacheUtil
+  refresh_endpoint: none_found
+  refresh_confidence: high
+  refresh_scope: "ApiService(309) + StarsApi + DisApiService annotations; DEX string search refresh|renew"
+  notes: "invalidation handled per-response code/msg; no 401 auto-renew path observed"
+
+qr:
+  parser: com.qiekj.user.ui.activity.scan.HomeScanCodeAct.scanCodeResult
+  url_query_helper: com.qiekj.user.util.ComUtils.URLRequest
+  query_helper_semantics: "take substring after first '?'; split on '&'; split at first '='; no URL-decoding"
+  keys:
+    NQT: {action: "scanV2('NQT', value)", confidence: high}
+    IMEI: {action: "scanV2('IMEI', value)", confidence: high}
+    SN: {action: "scanV2('SN', value)", confidence: high}
+    qeykid: {action: "2-char-block reverse -> cardNo -> aliSign()/cardCheck()/cardBind()", confidence: high}
+  raw_8_char: {action: "2-char-block reverse -> cardNo -> alipay sign flow", confidence: high}
+  prefix_routes:
+    - {match: "/black", action: "WebViewAct(original)"}
+    - {match: "//apwork.cn", action: "WebViewAct(C.HZ_H5 + query)"}
+    - {match: "tokenCoin/refundApply/refundApply", action: "MyTicketAct"}
+    - {match: "//h5.qiekj.com + shopId", action: "TicketBuyActivity(shopId)"}
+    - {match: "lease/shared + sharedData{accountId,contractNo}", action: "ScanCodeVm.leaseJoin -> MyDeviceAct"}
+    - {match: "baiduAdx/promotion + promoCode", action: "agentBindEvent"}
+    - {match: "*", action: "ScanCodeVm.chargeUrl(original)"}
+  scan_result_routing:
+    jumpToAlipayFlag2: "alipayqr://platformapi/startapp?saId=10000007"
+    jumpToDevicePageFlag: "alipays://platformapi/startapp?appId=2018072460764274&page=pages/skipNew/skipNew&query=<deviceParams&fromApp=1&&keepUsing=1>"
+    default: "ScanAdxGate -> LockingAct(goodsId)"
+  confidence: high
+  evidence: local:src/com/qiekj/user/ui/activity/scan/HomeScanCodeAct.java
+
+device_category_codes:
+  source: com.qiekj.user.p003enum.GoodsTypeEnum
+  confidence: high
+  items:
+    "00": {enum: WASH_Goods, name: 洗衣机, landing: WashSkuAct}
+    "01": {enum: SHOE_Goods, name: 洗鞋机, landing: WashSkuAct}
+    "02": {enum: DRYER_Goods, name: 烘干机, landing: DryerSkuNewAct}
+    "03": {enum: HAIR_Goods, name: 吹风机, landing: HairGoodsSkuNewAct}
+    "04": {enum: WATER_Goods, name: 饮水机, landing: AfterPayUseAct}
+    "05": {enum: CHARGE_Goods, name: 充电桩, landing: "WebViewAct(CHARGE_H5*)"}
+    "08": {enum: SHOWER_Goods, name: 淋浴, landing: AfterPayUseAct}
+    "09": {enum: DISPENSER_Goods, name: 投放器, landing: unknown}
+    "11": {enum: AIRCON_Goods, name: 空调, landing: "WebViewAct(LEASE_AIRCON_H5)"}
+    "1001": {enum: DETERGENT, name: 洗衣液, landing: unknown}
+    "1002": {enum: DISINFECTANT, name: 除菌液, landing: unknown}
+    "1003": {enum: SOFTENER, name: 柔顺剂, landing: unknown}
+  four_type_mapping:
+    wash_dry: ["00", "02"]
+    water: ["04"]
+    shower: ["08"]
+    hair: ["03"]
+  wash_dry_combination:
+    mechanism: "separate categoryCodes; combined trade via attach/combine"
+    endpoints: [goods/attachList/v3, goods/attachList/v2, trade/combine/detail, trade/combine/cancel, trade/combine/hidden]
+    order_fields: [combineNo, tradeOrderItem]
+    confidence: medium
+
+device_status:
+  source: com.qiekj.user.ui.activity.scan.LockingAct.createObserver$lambda$3
+  field: GoodsDetail.deviceErrorCode
+  confidence: high
+  map:
+    "": {state: idle, message: null}
+    "2": {state: busy, message: "设备工作中，请更换设备使用"}
+    "7": {state: reserved, message: "设备被预约，请更换设备使用"}
+    "-100": {state: unknown, message: "连接超时了"}
+    "4000": {state: maintenance, message: "设备未绑定，请联系商家绑定后再使用"}
+    "4107": {state: maintenance, message: "设备故障，请联系商家处理"}
+    "4111": {state: maintenance, message: "设备已停用，请联系商家处理"}
+    "4204": {state: offline, message: "设备离线，请检查设备是否通电（若刚通电需要等待约3分钟设备才可联网完成）", ble_fallback: "isBluetooth==1 -> isOffline=true"}
+    "5023": {state: maintenance, message: "deviceErrorMsg + 营业时间(newOpenRules)"}
+  shower_sync:
+    entity: com.qiekj.user.entity.scan.ShowerSync
+    fields: [amount, identify, status, workStatus]
+    workStatus:
+      1: {state: idle, action: "enter AfterPayUseAct"}
+      2: {state: active_self, action: "StartStatusAct.afterStart"}
+      3: {state: busy, action: "toast 设备工作中"}
+    status:
+      3: {state: ended, action: "afterPay/creating if amount>0 && identify"}
+      5: {state: ended, action: "afterPay/creating if amount>0 && identify"}
+      6: {state: fault, action: "PayStateAct.startFault"}
+      other: {state: running, action: "repoll in 1500ms"}
+  remaining_time:
+    source: "OrderDetailsBean.completeTime or tradeOrderItem[0].compleTime"
+    format: "yyyy-MM-dd HH:mm:ss"
+    display: "mm:ss countdown (local)"
+    pollable: false
+    note: "GoodsDetail.remainTime(int) has no consumer in sampled code (unknown)"
+    confidence: high
+  polling:
+    goods_water_sync: {interval_ms: 1500, until: "status in {3,5,6}"}
+    goods_shower_sync: {interval_ms: 1500, until: "status in {3,5,6}"}
+    machine_msg_sync: {interval_ms: 1000, until: "state==OK or code==01", timeout_ms: 15000}
+    machine_device_is_start: {interval_ms: null, note: one-shot query}
+
+order_status:
+  source:
+    - com.qiekj.user.adapter.OrderMyAdapter
+    - com.qiekj.user.ui.activity.order.OrderDetailsAct
+  field: orderStatus
+  confidence: high
+  map:
+    0: {list: "未支付", detail: "待支付", expire: "createTime+5min -> 已失效", after_pay_type3: "未支付（使用完成）"}
+    1: {list: "支付超时", detail: "已失效"}
+    2: {list: "已支付", detail: "已完成/设备异常已暂停", note: "使用中"}
+    3: {list: "已完成", detail: "已完成"}
+    4: {list: "退款中", detail: "退款中"}
+    5: {list: "已退款", detail: "已退款"}
+  business_codes:
+    "2128": {meaning: "存在未支付订单", action: "NotPayOrderNewAct(incompleteOrderId)"}
+
+refund_states:
+  source: com.qiekj.user.entity.RefundDisplayState
+  confidence: high
+  map:
+    1: {record: "待审核", detail: "待审核", cancel: true}
+    2: {record: "待审核", detail: "待审核", cancel: true}
+    3: {record: "已拒绝", detail: "运营商未同意退款"}
+    4: {record: "已拒绝", detail: "已拒绝"}
+    5: {record: "取消退款", detail: "已取消"}
+    6: {record: "退款中", detail: "退款中"}
+    7: {record: "退款中", detail: "平台处理中"}
+    8: {record: "退款中", detail: "等待运营商补款"}
+    9: {record: "已退款", detail: "已退款"}
+    10: {record: "退款失败", detail: "退款失败"}
+
+pay_types:
+  source: com.qiekj.user.p003enum.PayTypeEnum
+  confidence: high
+  map:
+    2: WALLET / 钱包
+    13: ALIPAY / 支付宝
+    15: ALIPAY_NOT_PASSWORD / 支付宝免密
+    32: WECHAT / 微信
+    33: WZ_PAY / 微众银行
+    52: CUP_PAY / 银联支付
+    53: CUP_UNIONPAY / 云闪付无感支付
+    54: CUP_BOCOM / 银联支付交通银行
+    55: CUP_ICBC / 银联支付工商银行
+    63: CMB_PAY / 招商银行
+    91: ABC_MOBILE_PAY / 农行掌银支付
+    103: POST_ALIPAY / 后付支付宝
+    203: POST_WECHAT / 后付微信
+    1401: MINGGUO_PAY / 明果一卡通
+    1501: ONE_CARD / 一卡通
+    2101: DOUYIN_PAY / 抖音支付
+    unknown_constants:
+      - {enum: ZY_PAY, note: "AMapException.CODE_AMAP_ENGINE_RESPONSE_DATA_ERROR"}
+      - {enum: DOUYIN_NPP_PAY, note: "ReportUtil.EXCEPTION_CODE_SERVERAUTHCLIENSCODE"}
+
+endpoints:
+  source: com.qiekj.user.http.ApiService (Retrofit annotations)
+  base: "https://userapi.qiekj.com/"
+  confidence: high
+  evidence: local:.work/re/official/api_endpoints.tsv
+  key:
+    - {path: user/reg, method: login, body: [channel, phone, verify], resp: ApiResponse<LoginBean>}
+    - {path: user/reg/oneClick, method: oneClickLogin, body: [channel, phoneToken, authorizationClientType=401], resp: ApiResponse<LoginBean>}
+    - {path: user/smsCode, method: sendCode, body: [phone, template], resp: ApiResponse<Boolean>}
+    - {path: user/smsCode/captcha, method: sendCodeWithCaptcha, body: [phone, businessType, authorizationClientType=401], resp: ApiResponse<Boolean>}
+    - {path: captcha/checkCaptcha, method: checkCaptcha, body: [suitScene=3, userPhone, validate], resp: ApiResponse<Boolean>}
+    - {path: user/info, method: userInfo, body: [token], resp: ApiResponse<UserInfoBean>}
+    - {path: user/balance, method: userBalance, resp: ApiResponse<UserBalance>}
+    - {path: goods/scan/v2, method: scanV2, body: ["<NQT|IMEI|SN>", token], resp: ApiResponse<ScanV2Bean>}
+    - {path: goods/normal/details, method: goodsDetails, body: [goodsId], resp: ApiResponse<GoodsDetail>}
+    - {path: goods/normal/skus, method: skus, body: [goodsId], resp: ApiResponse<JsonObject>}
+    - {path: appointNew/canUseList, method: canUseList, body: [goodsId], resp: ApiResponse<ItemsList<WashReserveCanUse>>}
+    - {path: appoint/checkMachineCanUse, method: checkMachineCanUse, resp: ApiResponse<Boolean>}
+    - {path: trade/check_device_status, method: deviceCheck, body: [goodsId], resp: ApiResponse<HealthCheckBean>}
+    - {path: trade/preview/v4, method: tradePreviewV2, body: [promotions, items, isAutoSelectPromotion], resp: ApiResponse<OrderPayPreview>}
+    - {path: trade/create, method: orderCreate, headers: [imei, categoryCode, lat, lng], body: [promotions, items, appointOrderId, suishoubuItems, shippingAddressId, valueCouponPackChecked], resp: ApiResponse<OrderCreate>}
+    - {path: payChannelRoute/prePay, method: getPrePayChannel, body: [imei, goodsId, hitAd, payPrice, useTicket, shopId, combineOrderStatus, confirmSelectedStatus, payType], resp: ApiResponse<ArrayList<PayChannelRoute>>}
+    - {path: pay/unify/prePay, method: prePay, body: [orderNo, payType, againFlag, outVoucherId, thirdChannel, channelDiscountToken], resp: ApiResponse<PrePay>}
+    - {path: pay/unify/pay, method: walletPay, body: [orderNo, payType=2], resp: ApiResponse<Pay>}
+    - {path: order/pay_status, method: orderPayStatus, body: [orderNo, payType], resp: ApiResponse<Boolean>}
+    - {path: order/sync, method: sync, resp: ApiResponse<Boolean>}
+    - {path: order/list, method: orderMy, body: [page, pageSize, orderStatus|displayTag], resp: ApiResponse<ItemsList<OrderItemBean>>}
+    - {path: order/count, method: orderCount, verb: GET, query: [token, orderStatus], resp: ApiResponse<Integer>}
+    - {path: order/detail, method: orderDetails, body: [orderId|orderNo], resp: ApiResponse<OrderDetailsBean>}
+    - {path: order/cancel, method: orderCancel, body: [orderId]}
+    - {path: order/hidden, method: orderHidden, body: [orderId]}
+    - {path: order/afterPay/creating, method: afterPayCreate, body: [orderNo], resp: ApiResponse<AfterPay>}
+    - {path: trade/order/start, method: orderStart, body: [orderNo]}
+    - {path: machine/device_is_start, method: deviceStartStatus, body: [orderNo], resp: ApiResponse<Boolean>}
+    - {path: machine/msg/sync, method: msgSync, body: [msgId], resp: ApiResponse<MsgSyncBean>}
+    - {path: machine/encryption/cmd, method: cmd, resp: ApiResponse<Cmd>}
+    - {path: machine/sync, method: sync, resp: ApiResponse<Boolean>}
+    - {path: /goods/water/sync, method: waterSync, body: [skuId], resp: ApiResponse<ShowerSync>}
+    - {path: goods/shower/sync, method: showerSync, body: [skuId], resp: ApiResponse<ShowerSync>}
+    - {path: goods/water/unlock, method: waterUnlock, headers: [imei, categoryCode, lat, lng], body: [skuId, promotions, payType, iotBOrderNo], resp: ApiResponse<Unlock>}
+    - {path: goods/shower/unlock, method: showerUnlock, headers: [imei, categoryCode, lat, lng], body: [skuId, promotions, payType, iotBOrderNo], resp: ApiResponse<Unlock>}
+    - {path: goods/ble/water/unlock, method: bleWaterUnlock, body: [skuId, promotions, payType, iotBOrderNo], resp: ApiResponse<ShowerCmd>}
+    - {path: goods/ble/shower/unlock, method: bleShowerUnlock, body: [skuId, promotions, payType, iotBOrderNo], resp: ApiResponse<ShowerCmd>}
+    - {path: goods/endWater, method: waterEnd, body: [goodsId], resp: ApiResponse<Boolean>}
+    - {path: shower/goods/remoteEnd, method: showerEnd, resp: ApiResponse<Boolean>}
+    - {path: alipay/isSign, method: alipaySign, resp: ApiResponse<Boolean>}
+    - {path: alipay/signUrl, method: signUrl, resp: ApiResponse<SingUrl>}
+    - {path: alipay/signUrl/pinpoint, method: signUrlPinpoint, body: [tradeMain], resp: ApiResponse<SingUrl>}
+    - {path: alipay/periodicDeductSignUrl, method: vipSignUrl, resp: ApiResponse<SingUrl>}
+    - {path: alipay/signDetail, method: vipSignDetail, resp: ApiResponse<VipSignDetail>}
+    - {path: alipay/encrypt/agreement, method: hzEncrypt}
+    - {path: machine/jumpAlipayMp, method: jumpAlipayMp}
+    - {path: goods/attachList/v3, method: attachList, body: [goodsId], resp: ApiResponse<ArrayList<AttachItem>>}
+    - {path: goods/attachList/v2, method: attachListV2, note: legacy}
+    - {path: trade/combine/detail, method: attachOrderDetails, resp: ApiResponse<AttachOrder>}
+    - {path: trade/combine/cancel, method: attachOrderCancel}
+    - {path: trade/combine/hidden, method: attachOrderHidden}
+
+alipay:
+  sdk_classes:
+    - com.alipay.sdk.app.PayTask (payV2)
+    - com.alipay.sdk.app.AuthTask (authV2)
+    - com.alipay.sdk.app.OpenAuthTask (execute; BizType.AccountAuth / BizType.Deduct)
+  wrapper: com.qiekj.user.extensions.AliSdkExtKt
+  channel_dispatch: com.qiekj.user.extensions.AnXinPayExtKt.startAnXinPay
+  channel_constants:
+    CHANNEL_ALIPAY: AliPay
+    CHANNEL_WECHAT: WxPay
+  app_id: "<REDACTED_APP_ID>"
+  normal_pay_chain:
+    - trade/preview/v4
+    - trade/create
+    - payChannelRoute/prePay (optional)
+    - pay/unify/prePay -> PrePay.prepayParam
+    - "AnXinPayExtKt.startAnXinPay -> AliSdkExtKt.alipay -> new PayTask(activity).payV2(orderInfo,true)"
+    - "PayResult.resultStatus == 9000 -> UI success"
+    - "PayStateVm.queryPayStatus -> order/pay_status (server confirms)"
+  prepay_param_forms:
+    - "alipay_sdk=..."   # detected by prefix
+    - "raw orderInfo"
+    - "http..."         # falls back to WebView
+  sign_flow:
+    - "ScanCodeVm.aliSign -> alipay/isSign"
+    - "ScanCodeVm.signUrl -> alipay/signUrl -> SingUrl{url, signType}"
+    - "url.substring(indexOf('?')+1) -> AliSdkExtKt.jumpBypassPassword -> OpenAuthTask(Deduct, {sign_params})"
+    - "AfterPayVm.aliSignUrl(tradeMain) -> alipay/signUrl/pinpoint (post-pay directed)"
+    - "PgVipVm.getVipSignUrl -> alipay/periodicDeductSignUrl (periodic deduct)"
+  sign_result_confirmation: "alipay/isSign re-check; callback only logs"
+  nopwd_pay_type: 15
+  confidence: high
+  evidence:
+    - local:src/com/qiekj/user/extensions/AliSdkExtKt.java
+    - local:src/com/qiekj/user/extensions/AnXinPayExtKt.java
+    - local:src/com/qiekj/user/viewmodel/PayModeVm.java
+    - local:src/com/qiekj/user/ui/activity/scan/OrderPayPreviewAct.java
+
+h5_native_boundary:
+  hosts: [WebViewAct, WebViewFragment, TransparentWebViewAct, BottomWebViewAct, OtherWebViewAct, ZYWebViewAct, WebViewActivity]
+  h5_constants_holder: com.qiekj.user.manager.C
+  js_methods:
+    - getUserInfo
+    - getAppSign
+    - getLocationInfo
+    - getAppStateBarAndNavBarHeight
+    - initQuekeLoginOptions
+    - scan
+    - commonUploadPictures
+    - savePictureToAlbum
+    - jumpNativePage
+    - toShopDetailPage
+    - openCommonWebViewAlert
+    - aliyunFaceAuth
+  native_callbacks: [paySuccess(payType), payCancel(payType), zfbBind(authCode), chargeWxPaySuccess()]
+  get_app_sign_note: "H5 may request a signature for an arbitrary path; same secret as HeadInterceptor (secret redacted)"
+  confidence: high
+
+ble:
+  uuids:
+    service: EDFEC62E-9910-0BAC-5241-D8BDA6932A2F
+    notify: 6C290D2E-1C03-ACA1-AB48-A9B908BAE79E
+    write: 772AE377-B3D2-4F8E-4042-5481D1E0098C
+  source: com.qiekj.user.manager.C
+  confidence: high
+
+legacy_or_undependable:
+  - {item: goods/attachList/v2, reason: "superseded by v3 in LockingAct path"}
+  - {item: "goods/scan (v1)", reason: "not present in this build; only v2"}
+  - {item: com.qiekj.user.http.interceptor.SignInterceptor, reason: "dead code, never registered"}
+  - {item: distributorOrder/*, reason: "B-side order family, no C-side entry located"}
+  - {item: machine/jumpAlipayMp, reason: "assist jump, not a data API"}
+
+unknowns:
+  - id: U1
+    question: "GoodsDetail.remainTime(int) semantics and consumer"
+    severity: medium
+  - id: U2
+    question: "categoryCode 09 / 1001-1003 ordering entry points"
+    severity: medium
+  - id: U3
+    question: "SingUrl.signType values"
+    severity: low
+  - id: U4
+    question: "machine/jumpAlipayMp request/response keys"
+    severity: low
+  - id: U5
+    question: "shower/goods/remoteEnd full parameter map"
+    severity: low
+  - id: U6
+    question: "orderType full enum and displayTag values"
+    severity: low
+  - id: U7
+    question: "server-side validation rules for NQT/IMEI/SN payloads"
+    severity: medium

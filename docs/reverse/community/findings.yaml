@@ -1,0 +1,278 @@
+# findings.yaml — 胖乖生活 社区版（仅洗衣机）逆向发现汇总
+# schema: 每条发现带 id / claim / confidence / evidence / reproduce
+# confidence: observed(字节级) | decompiled(反编译) | inferred(推断) | unknown(未知)
+# 脱敏：不含真实密钥、token、账号、订单号
+
+artifact:
+  name: 胖乖生活 - 社区版（仅洗衣机）.apk
+  sha256: "0cc6c1bf262f92f8a071b3e56ddcb68da49e6638441482e1028134b9d7c39082"
+  bytes: 2573615
+  package: com.srap.wash
+  version_name: "1.2"
+  version_code: 3
+  min_sdk: 26
+  target_sdk: 35
+  dex_count: 1
+  class_defs: 4559
+  string_count: 19926
+  res_entries: 152
+  analyzed_with: "REA (JADX headless 0.8.0) + 自建 DEX/注解解析"
+  runtime_executed: false
+
+app_form:
+  verdict: native-android-kotlin-compose
+  confidence: observed
+  not_flutter: { libflutter_present: false, flutter_assets: false }
+  not_uniapp: { app_service_js: false, manifest_json_uniapp: false }
+  not_webview_shell: { assets_www: false, file_url_entry: false }
+  ui_stack: [androidx.compose.material3, material3-adaptive-navigation-suite, material-icons-extended]
+  di: hilt
+  local_db: { orm: room, business_entities_found: false, note: "仅 WorkManager 自身表 workspec/worktag/workprogress" }
+  evidence: ["ev_db84c7604efa1d55c84085cdcf70dda48eee2b2382ae4a5e435954b40703f6d1",
+             "ev_adae6ba4e582ba2ede31bcd650713b315f774a80525dd587888be2d40cad050a"]
+
+obfuscation:
+  mode: r8-repackage + unicode-rename
+  repackaged_prefix: "com.srap.wash.obf."
+  kept_names:
+    - com.srap.wash.MainActivity
+    - com.srap.wash.MyApplication
+    - com.srap.wash.R
+    - com.srap.wash.logic.model.*
+    - com.srap.wash.ui.washlist.CountdownService
+    - com.alipay.**
+  confidence: observed
+
+network:
+  base_url: "https://userapi.qiekj.com"
+  client: { http: "okhttp/3.14.9", rest: retrofit, json: "gson 2.10.1", protobuf: "lite (来自 alipay apmobilesecuritysdk，非业务)" }
+  confidence: observed
+  evidence: ["ev_0b75b1d5036ad11f79aea84f869759dc9fa8e1ff1f7454936e9573b85fcd7e2c"]
+  reproduce: "python -c \"import json;S=set(json.load(open('dexmeta.json',encoding='utf-8'))['strings']);print([s for s in S if 'userapi' in s])\""
+
+  signing_interceptor:
+    class: com.srap.wash.obf.ᛱᛱᛴᛱᛴ
+    jadx_alias: C0619
+    headers:
+      Authorization: "<sha256-hex-sign>"
+      Version: "1.60.3"
+      channel: "android_app"
+      timestamp: "<millis>"
+    canonical_string_shape: "appSecret=<REDACTED_APP_SECRET>&channel=android_app&timestamp=<ms>&token=<token>&version=1.60.3&"
+    algorithm: "SHA-256 over canonical string, lowercase hex via %02x"
+    hardcoded_secret: true
+    secret_redacted: true
+    confidence: inferred
+    severity: high
+    note: "共享密钥硬编码在客户端，任何第三方可提取并伪造签名"
+    evidence: ["ev_0b75b1d5036ad11f79aea84f869759dc9fa8e1ff1f7454936e9573b85fcd7e2c"]
+
+endpoints:
+  interface_class: "com.srap.wash.obf.ᛱᛱᛲᲈᛷ"
+  method_count: 12
+  http_method_guess: POST
+  http_method_guess_reason: "每个方法均带 零元素标记注解 + 带 value 的路径注解（形态同 @FormUrlEncoded + @POST），包内存在 application/x-www-form-urlencoded"
+  confidence_paths: observed
+  confidence_http_method: inferred
+  reproduce: "python p18.py"
+  items:
+    - { id: 1,  path: "order/list",           proto: "(int, int, String, String)", params_guess: [page, pageSize, statusFilter, token], response_model: OrderListResponse,  confidence: observed }
+    - { id: 2,  path: "message/index/list",   proto: "(int, String)",             params_guess: [page, token],                    response_model: MessageListResponse, confidence: observed }
+    - { id: 3,  path: "trade/create",         proto: "(String, String, String)",  params_guess: [goodsId, skuId, token],          response_model: CreateTradeResponse, confidence: observed }
+    - { id: 4,  path: "order/detail",         proto: "(String, String)",          params_guess: [orderNo, token],                 response_model: OrderDetailResponse, confidence: observed }
+    - { id: 5,  path: "goods/scan/v2",        proto: "(String, String)",          params_guess: [qrPayload, token],               response_model: GoodsScanResponse,   confidence: observed }
+    - { id: 6,  path: "user/reg",             proto: "(String, String, String)",  params_guess: [phone, smsCode, extra],          response_model: UserRegResponse,     confidence: observed }
+    - { id: 7,  path: "pay/unify/prePay",     proto: "(String, int, String)",     params_guess: [orderId, payChannel, token],     response_model: PrePayResponse,      confidence: observed }
+    - { id: 8,  path: "goods/normal/skus",    proto: "(int, String)",             params_guess: [goodsId, token],                 response_model: GoodsSkusResponse,   confidence: observed }
+    - { id: 9,  path: "goods/latestUsed",     proto: "(String, String)",          params_guess: [scopeOrUserId, token],           response_model: LatestUsedResponse,  confidence: observed }
+    - { id: 10, path: "user/info",            proto: "(String)",                  params_guess: [token],                          response_model: UserInfoResponse,    confidence: observed }
+    - { id: 11, path: "common/sms/sendCode",  proto: "(String, String)",          params_guess: [phone, scene],                   response_model: SendSmsCodeResponse, confidence: observed }
+    - { id: 12, path: "goods/normal/details", proto: "(int, String)",             params_guess: [goodsId, token],                 response_model: GoodsDetailsResponse, confidence: observed }
+
+navigation:
+  framework: androidx.navigation.compose
+  routes:
+    - { route: "home",                 args: [],          evidence: "C0789 / C3325#mo180" }
+    - { route: "scan/code",            args: [],          evidence: "C3325#mo180 navigate(\"scan/code\")" }
+    - { route: "detail/{goodsId}",     args: [goodsId],   evidence: "C0789 strings detail/ , detail/{goodsId}, goodsId" }
+    - { route: "login/code/{phone}",   args: [phone],     evidence: "C0789 strings login, login/code/{phone}, phone; ᛱᛱᲁᲀᛶ 有 login/code/ 前缀" }
+  confidence: observed
+  note: "scan/code 与 detail/* 是路由，不是 HTTP 路径，勿混用"
+
+qr:
+  engine: zxing-journeyapps
+  activity: com.journeyapps.barcodescanner.CaptureActivity
+  prompt_strings: ["扫描二维码", "请将二维码移入取景框"]
+  album_scan_supported: false
+  album_scan_evidence: "相册/图库/album/gallery/MediaStore/ACTION_PICK/GET_CONTENT/ACTION_IMAGE_CAPTURE 命中数全为 0"
+  client_side_parse: none
+  submit_as: "opaque string → goods/scan/v2 第 1 参"
+  invalid_handling: 'Toast("无效设备") + navigate("home")'
+  payload_format: unknown
+  confidence_engine: observed
+  confidence_album_absent: observed
+  confidence_format: unknown
+
+device_classification:
+  four_categories_supported: false
+  verdict: "社区版仅支持洗衣机，无洗烘/饮水/淋浴/吹风分类逻辑"
+  evidence_absent_words: { 洗烘: 0, 烘干: 0, 饮水: 0, 淋浴: 0, 吹风: 0, 热水: 0, 吹风机: 0 }
+  washing_strings: ["洗衣机列表", "洗衣机详细", "该洗衣机正在使用中...", "洗衣倒计时", "剩余洗衣时间："]
+  server_side_fields_present:
+    - { field: categoryCode,  source: "goods/scan/v2 → data",  used_by_client_logic: false }
+    - { field: categoryName,  source: "goods/scan/v2 → data",  used_by_client_logic: false }
+    - { field: type,          source: "goods/scan/v2 → data",  used_by_client_logic: false }
+    - { field: shopType,      source: "goods/scan/v2 → data",  used_by_client_logic: false }
+    - { field: mpPositionType, source: "goods/scan/v2 → data", used_by_client_logic: false }
+    - { field: machineType,   source: "order/list, order/detail", used_by_client_logic: false }
+    - { field: parentTypeId,  source: "order/list, order/detail", used_by_client_logic: false }
+    - { field: machineFunctionName, source: "order/list, order/detail", used_by_client_logic: false }
+  confidence: observed
+  unknown: "categoryCode ↔ 四类设备的映射取值"
+
+device_status:
+  primary_field: workStatus
+  source_model: "com.srap.wash.logic.model.LatestUsedResponse$Data"
+  mapping_observed:
+    - { value: 10, label: 空闲, confidence: observed, evidence: "C4075#mo35 if (workStatus == 10) \"空闲\" else \"忙碌\"" }
+    - { value: "其他", label: 忙碌, confidence: observed }
+  enum_complete: false
+  secondary_fields:
+    - { field: soldState,  model: GoodsDetailsResponse$Data, meaning_guess: 可售状态 }
+    - { field: stockState, model: GoodsSkusResponse$Data,   meaning_guess: 库存状态 }
+  ui_priority: "有剩余时间时显示 mm:ss，否则显示 空闲/忙碌"
+  confidence: observed
+  evidence: ["ev_4a1076aba68bdf3413d570b107bb5469eb291a5e4d65e9b42c26cb971ed89f4e"]
+
+countdown:
+  implementer: com.srap.wash.ui.washlist.CountdownService
+  service_type: foreground(dataSync)
+  tick_ms: 1000
+  decrement: "residual -= 1"
+  stop_condition: "residual <= 0 → stopForeground(2)"
+  broadcast:
+    action: com.srap.wash.UPDATE_TIME
+    extras:
+      residualTime: long
+      id: int
+  notification:
+    title: 洗衣倒计时
+    text_template: "剩余洗衣时间：{mm:ss}"
+    progress: "setProgress(100, (residual/total)*100, false)"
+    icon: R.drawable.ic_dialog_info
+    ongoing: true
+  server_polling: false
+  confidence: decompiled
+  evidence: ["ev_afdcc70f6dc7f71943a58119ff696d32d13af898d636a6a890e12dbb5ba84fa6",
+             "ev_ce02b0d474a0a9763d19fc32b15f12d771d525892f81b7d17903102d134afc14"]
+
+device_control:
+  start_stop_endpoint_present: false
+  evidence: "12 个端点无 control/start/stop 形态；无 启动/停止 中文常量"
+  inferred_mechanism: "服务端在支付成功后向下位机下发指令；客户端只做 下单→支付→倒计时"
+  reserve_model: { class: ReserveResponse, fields: [remainPower], note: "预约/预留语义，未找到匹配端点" }
+  confidence: inferred
+  unknown: "是否存在蓝牙/MQTT 直连控制通道"
+
+history:
+  endpoint: goods/latestUsed
+  response_shape: single-object
+  model: "LatestUsedResponse$Data(goodsId, goodsName, orgId, orgName, workStatus)"
+  pagination_fields: none
+  local_cache: none
+  why_only_few_devices: "接口只返回单条 + 客户端无本地设备库 → 无法显示全量历史"
+  confidence: inferred
+  evidence: ["ev_4a1076aba68bdf3413d570b107bb5469eb291a5e4d65e9b42c26cb971ed89f4e"]
+  viewmodel_log_tag: "fetchWashList: "
+
+orders:
+  endpoints: [order/list, order/detail, message/index/list, trade/create]
+  list_model:
+    data: [total, items]
+    item: [id, orderNo, orderType, orderStatus, createTime, markPrice, payPrice,
+           machineType, machineName, shopAutoId, shopId, shopName, isBluetooth,
+           markMinutes, machineFunctionName, parentTypeId]
+  detail_model:
+    data_extra: [completeTime, finishTime, lineItems]
+    line_item: [goodsId, skuId, skuName, originPrice, discountPrice, realPrice]
+  message_model:
+    message: [id, userId, content, subtypeId, msgKey, read, createTime, readTime]
+    order: [orderNo, goodsCategory, shopName, skuName, goodsName, finishTime]
+  status_labels: [待支付, 已支付, 已完成, 订单超时]
+  status_code_enum: unknown
+  monthly_stats_feasible: "可由 total + Σ items[].payPrice 计算，但接口无时间区间参数（需客户端翻页汇总）"
+  confidence_models: observed
+  confidence_status_enum: unknown
+
+payment:
+  sdk: alipay-android-sdk (官方)
+  components:
+    - com.alipay.sdk.app.PayTask
+    - com.alipay.sdk.app.AuthTask
+    - com.alipay.sdk.app.H5PayActivity
+    - com.alipay.sdk.app.H5AuthActivity
+    - com.alipay.sdk.app.H5OpenAuthActivity
+    - com.alipay.sdk.app.APayEntranceActivity
+    - com.alipay.sdk.app.PayResultActivity
+    - com.alipay.sdk.app.AlipayResultActivity
+  flow:
+    - "trade/create → orderId/tradeNo/tradeType"
+    - "pay/unify/prePay → PrePayResponse.data{exist,messageId,gateway,prepayParam}"
+    - "PayTask.payV2(prepayParam) 或 AuthTask(auth 串)"
+    - "Message → Gson 解析 → PayResult{resultStatus,result,memo}"
+  secret_mode_supported: true
+  secret_mode_evidence: ["trade_token", "pref_trade_token", "APayEntranceActivity(ap_order_info/ap_session)",
+                          "bind_pay / PgBindPay 埋点", "AuthTask / H5OpenAuthActivity"]
+  result_message_map_guess:
+    "9000": 支付成功
+    "8000/6004": 支付结果确认中
+    "4000": 支付失败
+    "6001": 用户取消
+    "6002": 网络连接异常
+    "5000": 重复请求
+    "4001": 参数错误
+    default: 系统繁忙，请稍后再试
+  result_message_map_confidence: inferred
+  other_payment_channels: none
+  confidence_sdk: observed
+  evidence: ["ev_dc147a172c4d73416e44a8e09704334034acb61b32a06fc74229e36449565173"]
+
+auth:
+  login_endpoints: [common/sms/sendCode, user/reg, user/info]
+  token_storage: { type: SharedPreferences, file: washPrefs, key: Token }
+  credential_scheme: "每请求 SHA-256 签名 + token 查询参数"
+  password_login: false
+  oauth: false
+  confidence: inferred
+  evidence: ["ev_0b75b1d5036ad11f79aea84f869759dc9fa8e1ff1f7454936e9573b85fcd7e2c"]
+
+version_anchors:
+  api_version_header: "1.60.3"
+  app_market_version: "1.2"
+  note: "用于与官方版同源比对"
+
+redactions:
+  - "<REDACTED_APP_SECRET>  : 客户端硬编码 32B base64 签名密钥"
+  - "<REDACTED_AES_KEY>     : 支付宝 SDK 内部 AES 常量"
+  - "所有 token / 手机号 / 订单号 / trade_no 均为占位符"
+
+unknowns:
+  - id: U1
+    question: 二维码载荷的字面格式
+    blocking_evidence: "客户端不解析，原样提交 goods/scan/v2"
+    how_to_resolve: "真实扫码抓包"
+  - id: U2
+    question: categoryCode 与四类设备（洗烘/饮水/淋浴/吹风）的映射
+    how_to_resolve: "真实 goods/scan/v2 响应样本"
+  - id: U3
+    question: workStatus 完整枚举
+  - id: U4
+    question: orderStatus 整数枚举与 4 个文案的对应
+  - id: U5
+    question: pay/unify/prePay 的 gateway 取值与免密分支条件
+  - id: U6
+    question: 12 个端点的 HTTP 方法（POST 为推断）
+  - id: U7
+    question: 参数级注解（@Query/@Path/@Field）的逐个绑定
+  - id: U8
+    question: ReserveResponse.remainPower 的来源端点

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylised washing drum: outer ring + wave. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,26c-15.46,0 -28,12.54 -28,28s12.54,28 28,28 28,-12.54 28,-28 -12.54,-28 -28,-28zM54,74c-11.05,0 -20,-8.95 -20,-20s8.95,-20 20,-20 20,8.95 20,20 -8.95,20 -20,20z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,54c4,-5 8,-5 12,0s8,5 12,0 8,-5 12,0v6c-4,-5 -8,-5 -12,0s-8,5 -12,0 -8,-5 -12,0z" />
+</vector>
