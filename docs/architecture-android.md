@@ -273,3 +273,21 @@ QA 在 `emulator-5580`（`pangguai-qa(AVD) - 15`）实测：首页轻点文件�
 
 release 签名真值（由 release-deploy 注入 keystore 后重建）、真实上游凭据下的登录/下单/支付、
 真机支付宝交互、真机 APK 安装确认、更新下载的真实 `downloadUrl` 全链路。
+
+## 14. 0.1.2 构建开关（内嵌上游凭据）
+
+- 版本：`versionCode = 3`、`versionName = "0.1.2"`（debug 为 `0.1.2-debug`，staging 为 `0.1.2-staging`）。
+- 默认行为不变：`release` 的 `BuildConfig.UPSTREAM_APP_SECRET` / `UPSTREAM_LOCATION_SECRET` 为空字符串，
+  运行期一律 `NOT_CONFIGURED`（fail closed）。
+- 唯一的内嵌入口是显式开关（两者等价，属性优先）：
+  - Gradle 属性：`-Ppangguai.embeddedUpstream=true`
+  - 环境变量：`PANGGUAI_EMBEDDED_UPSTREAM=true`
+- 开关开启时，两个凭据必须同时提供（Gradle 属性或同名环境变量
+  `PANGGUAI_UPSTREAM_APP_SECRET` / `PANGGUAI_UPSTREAM_LOCATION_SECRET`），并逐项校验：非空、
+  单行（不含 `\n`/`\r` 与控制字符）、首尾无空白、长度 8..256。任一条不满足即在**配置阶段**失败，
+  错误信息只描述违规类型与长度，不回显值或摘要。
+- 非敏感标记：`BuildConfig.UPSTREAM_CREDENTIAL_MODE`，取值 `"embedded"` 或 `"unavailable"`，
+  由 `app/src/test/.../BuildConfigContractTest.kt` 断言其与「两个 secret 是否同时非空」一致。
+- `release` 仍强制 `PANGGUAI_KEYSTORE_*`：缺任一键时 `verifyReleaseSigning` 直接失败，不产出未签名包。
+- 未生成任何内嵌真实凭据的发布包；开关开启路径只用合成值验证到「生成 BuildConfig」这一步，
+  校验通过后立即删除生成物，全程未打包、未接触真实密钥。

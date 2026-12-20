@@ -8,9 +8,10 @@ plugins {
 /**
  * Signing material never lives in the repository. It is injected either through
  * Gradle properties (-PPANGGUAI_KEYSTORE_FILE=...) or through environment
- * variables. When nothing is configured the release variant reuses the debug
- * key so CI/preview builds stay possible; [BuildConfig.SIGNING_MODE] records
- * which of the two was used.
+ * variables. A release is only produced when all four values are present —
+ * `verifyReleaseSigning` fails the build otherwise, so no debug-signed artifact
+ * can ever ship under the release application id. [BuildConfig.SIGNING_MODE]
+ * records how the artifact was signed.
  */
 data class ReleaseSigning(
     val storeFile: String?,
@@ -45,6 +46,58 @@ val apiBaseUrlOverride = providers.gradleProperty("pangguai.apiBaseUrl").orNull
 val upstreamAppSecret = stringFromAnyProperty(providers, "PANGGUAI_UPSTREAM_APP_SECRET")
 val upstreamLocationSecret = stringFromAnyProperty(providers, "PANGGUAI_UPSTREAM_LOCATION_SECRET")
 
+/**
+ * Explicit opt-in for baking the upstream secrets into a **release** build.
+ *
+ * Property: `pangguai.embeddedUpstream=true` — Environment: `PANGGUAI_EMBEDDED_UPSTREAM=true`.
+ * Off by default: a release then gets empty `UPSTREAM_*` and reports "not configured" at runtime.
+ * When on, both secrets must be present and well-formed, otherwise configuration fails (the
+ * message never echoes the value or a digest of it).
+ */
+val embeddedUpstreamRequested: Boolean = run {
+    val raw = providers.gradleProperty("pangguai.embeddedUpstream").orNull
+        ?: providers.environmentVariable("PANGGUAI_EMBEDDED_UPSTREAM").orNull
+    raw?.trim()?.equals("true", ignoreCase = true) == true
+}
+
+val SECRET_MIN_LENGTH = 8
+val SECRET_MAX_LENGTH = 256
+
+/** Validates a credential without ever putting its value (or a digest) into an error message. */
+fun requireWellFormedSecret(label: String, value: String?): String {
+    if (value.isNullOrEmpty()) {
+        throw GradleException(
+            "$label 缺失：开启 pangguai.embeddedUpstream=true 时必须同时提供 UPSTREAM_APP_SECRET 与 " +
+                "UPSTREAM_LOCATION_SECRET（Gradle 属性或同名环境变量）。",
+        )
+    }
+    if (value.any { it == '\n' || it == '\r' || it.code < 0x20 || it.code == 0x7f }) {
+        throw GradleException("$label 含换行或控制字符：必须是单行文本。")
+    }
+    if (value != value.trim()) {
+        throw GradleException("$label 首尾含空白：请去掉空格/制表符。")
+    }
+    if (value.length !in SECRET_MIN_LENGTH..SECRET_MAX_LENGTH) {
+        throw GradleException(
+            "$label 长度不合法：需要在 $SECRET_MIN_LENGTH..$SECRET_MAX_LENGTH 之间（实际 ${value.length}）。",
+        )
+    }
+    return value
+}
+
+/** Non-null only when the embedded-upstream switch is on; validated eagerly at configuration time. */
+val embeddedUpstreamSecrets: Pair<String, String>? = if (embeddedUpstreamRequested) {
+    val app = requireWellFormedSecret("PANGGUAI_UPSTREAM_APP_SECRET", upstreamAppSecret)
+    val location = requireWellFormedSecret("PANGGUAI_UPSTREAM_LOCATION_SECRET", upstreamLocationSecret)
+    app to location
+} else {
+    null
+}
+
+/** Escapes a value for a generated Java string literal (quotes and backslashes only). */
+fun javaStringLiteral(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "io.github.luotianhao21.pangguai.community"
 
@@ -55,8 +108,8 @@ android {
         applicationId = "io.github.luotianhao21.pangguai.community"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -91,6 +144,11 @@ android {
             // Upstream secrets may only live in a throwaway local debug build.
             buildConfigField("String", "UPSTREAM_APP_SECRET", "\"${upstreamAppSecret ?: ""}\"")
             buildConfigField("String", "UPSTREAM_LOCATION_SECRET", "\"${upstreamLocationSecret ?: ""}\"")
+            buildConfigField(
+                "String",
+                "UPSTREAM_CREDENTIAL_MODE",
+                "\"${if (upstreamAppSecret.isNullOrEmpty() || upstreamLocationSecret.isNullOrEmpty()) "unavailable" else "embedded"}\"",
+            )
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         /**
@@ -111,6 +169,7 @@ android {
             buildConfigField("boolean", "VERBOSE_HTTP_LOG", "true")
             buildConfigField("String", "UPSTREAM_APP_SECRET", "\"\"")
             buildConfigField("String", "UPSTREAM_LOCATION_SECRET", "\"\"")
+            buildConfigField("String", "UPSTREAM_CREDENTIAL_MODE", "\"unavailable\"")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             matchingFallbacks += listOf("debug")
         }
@@ -128,8 +187,17 @@ android {
             buildConfigField("String", "SIGNING_MODE", "\"keystore\"")
             buildConfigField("boolean", "VERBOSE_HTTP_LOG", "false")
             // Compile-time upstream secrets are never baked into a distributable build.
-            buildConfigField("String", "UPSTREAM_APP_SECRET", "\"\"")
-            buildConfigField("String", "UPSTREAM_LOCATION_SECRET", "\"\"")
+            // The only way in is the explicit `pangguai.embeddedUpstream=true` opt-in, which also
+            // validates that both secrets are present, single-line and of sane length.
+            val releaseAppSecret = embeddedUpstreamSecrets?.first.orEmpty()
+            val releaseLocationSecret = embeddedUpstreamSecrets?.second.orEmpty()
+            buildConfigField("String", "UPSTREAM_APP_SECRET", javaStringLiteral(releaseAppSecret))
+            buildConfigField("String", "UPSTREAM_LOCATION_SECRET", javaStringLiteral(releaseLocationSecret))
+            buildConfigField(
+                "String",
+                "UPSTREAM_CREDENTIAL_MODE",
+                "\"${if (embeddedUpstreamSecrets != null) "embedded" else "unavailable"}\"",
+            )
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             if (releaseSigning.isComplete) {
                 signingConfig = signingConfigs.getByName("release")
