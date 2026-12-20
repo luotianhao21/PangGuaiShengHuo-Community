@@ -93,9 +93,11 @@ log "release=${VERSION} tarball=${TARBALL} root=${APP_ROOT} dry-run=${DRY_RUN}"
 
 # --- helpers ----------------------------------------------------------------
 run_as_service() {
-    # Same EnvironmentFile the unit uses; the file is 0600 and owned by the service user.
-    $RUNUSER -u "$SERVICE_USER" -- bash -c 'set -euo pipefail; set -a; . "$1"; set +a; shift; exec "$@"' \
-        _ "$ENV_FILE" "$@"
+    # Same EnvironmentFile the unit uses. cd into the release directory first, because
+    # `python -m pangguai_server` resolves the package from the working directory —
+    # systemd uses WorkingDirectory=<current>, so the CLI must behave the same way.
+    $RUNUSER -u "$SERVICE_USER" -- bash -c 'set -euo pipefail; set -a; . "$1"; set +a; cd "$2"; shift 2; exec "$@"' \
+        _ "$ENV_FILE" "${RELEASE_DIR:-$CURRENT}" "$@"
 }
 
 healthz_code() {
