@@ -7,8 +7,8 @@
   "status": "released",
   "source_tag": "v0.1.6",
   "supersedes": "0.1.5 (versionCode 6) — the captcha chain worked end to end on the signed v0.1.5 build, but the SMS endpoint returns {code:0, data:null} and the old parser treated the missing data field as an error",
-  "built_at": "2026-12-21T14:12:00+08:00",
-  "recorded_at": "2026-12-21T14:20:00+08:00",
+  "built_at": "2026-12-21T14:09:22+08:00",
+  "recorded_at": "2026-12-21T14:17:30+08:00",
   "artifact": {
     "dist_path": "dist/PangGuaiShengHuo-Community-v0.1.6.apk",
     "bytes": 3271470,
@@ -18,12 +18,16 @@
   "git": {
     "repository": "https://github.com/luotianhao21/PangGuaiShengHuo-Community",
     "branch": "main",
-    "local_commit": "83947b81acc36226d7089a463041073c7ed168a4",
-    "remote_main": "ddf210004a3b5a17520a3c6b29b5de2d4d5bdc9b",
+    "local_commit": "609e80d9c77b61b65ef440790c94c4d7e6d77aff",
+    "remote_main": "b9e8f2f73125715553e255ae95a7ccabbb17cde7",
     "push_transport": "GitHub REST API (blobs -> tree -> commit -> ref): github.com:443 was unreachable from the build host, so `git push` could not be used",
     "tree_equality": "the API-built tree was verified blob-by-blob to equal the local HEAD tree (script asserts equality before moving the branch)",
     "tag": "v0.1.6",
-    "tag_type": "annotated"
+    "tag_type": "annotated",
+    "tag_object": "0d97f0fdee13c53ab84f389ee8df8a0ce820759f",
+    "tag_target_commit": "b9e8f2f73125715553e255ae95a7ccabbb17cde7",
+    "implementation_commit": "83947b81acc36226d7089a463041073c7ed168a4",
+    "record_correction_note": "local_commit and remote_main name the released code-plus-evidence snapshot before this metadata-only correction. The earlier values (83947b8/ddf2100) were stale intermediate IDs. The corrected record is carried by a subsequent docs commit; the APK bytes were not rebuilt or changed."
   },
   "signing": {
     "alias": "pangguai-release",
@@ -108,7 +112,7 @@
   ],
   "runtime_evidence_v0_1_6": {
     "where": "AVD emulator-5580, final signed build (versionCode 7, sha256 26a406dc...)",
-    "who": "the repository owner, by hand (not automation, no guessing, no bypass)",
+    "who": "the lead assistant during testing explicitly authorized by the owner, controlling the emulator with adb-injected touch events and visually aligning the slider step by step; not the physical owner, not a solver or bypass",
     "steps": [
       "install/upgrade succeeded",
       "authorized phone -> tapped get-code",
