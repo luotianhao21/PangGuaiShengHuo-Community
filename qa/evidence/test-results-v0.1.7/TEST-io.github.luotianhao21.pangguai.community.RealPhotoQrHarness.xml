@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.RealPhotoQrHarness" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.749Z" hostname="BAQIAN-PC" time="0.204">
+  <properties/>
+  <testcase name="decodes the operator supplied photo when a path is provided" classname="io.github.luotianhao21.pangguai.community.RealPhotoQrHarness" time="0.204"/>
+  <system-out><![CDATA[real-photo: 1536x2729 bytes=429358 sha256=d0fcc1a797206addb43f4880fa193bfef2a6354aac1ac57659019de7b999f23b decoded=true field=SN valueLength=15
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

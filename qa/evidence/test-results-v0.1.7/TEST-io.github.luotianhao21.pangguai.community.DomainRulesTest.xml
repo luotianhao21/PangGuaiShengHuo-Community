@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.DomainRulesTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.310Z" hostname="BAQIAN-PC" time="0.043">
+  <properties/>
+  <testcase name="retry is bounded by the policy" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.002"/>
+  <testcase name="fractional ranks subdivide and signal when precision runs out" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <testcase name="scan reducer ignores duplicate frames while resolving" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.004"/>
+  <testcase name="sdk success only moves to verifying until the server confirms" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.003"/>
+  <testcase name="moving a placement appends it after its new siblings" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.003"/>
+  <testcase name="folders render before root devices and order is stable" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.002"/>
+  <testcase name="official device stickers expose the scan field" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.0"/>
+  <testcase name="unavailable request fails with the upstream reason" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <testcase name="community device codes and json still parse" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.022"/>
+  <testcase name="late duplicate callbacks cannot resurrect a terminal payment" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <testcase name="placements of a deleted folder fall back to the root" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <testcase name="card numbers reverse every pair block" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <testcase name="timeout while the user is in alipay verifies instead of failing" classname="io.github.luotianhao21.pangguai.community.DomainRulesTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

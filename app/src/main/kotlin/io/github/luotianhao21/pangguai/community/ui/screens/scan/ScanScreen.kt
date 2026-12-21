@@ -25,7 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +49,7 @@ import io.github.luotianhao21.pangguai.community.ui.components.DeviceGlyphTile
 import io.github.luotianhao21.pangguai.community.ui.components.PgIconAction
 import io.github.luotianhao21.pangguai.community.ui.components.PgSkeleton
 import io.github.luotianhao21.pangguai.community.ui.icons.PgIcons
+import kotlinx.coroutines.delay
 import io.github.luotianhao21.pangguai.community.ui.model.PangGuaiUiState
 import io.github.luotianhao21.pangguai.community.ui.model.ScanPhase
 import io.github.luotianhao21.pangguai.community.ui.theme.LocalReduceMotion
@@ -59,6 +64,9 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 停留多久（毫秒）才提示“仍未识别”。足够长，不会在正常的对焦/解码过程中闪出来。 */
+private const val SlowScanHintMillis = 8_000L
 
 /**
  * 扫一扫。
@@ -79,6 +87,18 @@ fun ScanScreen(
     val scan = state.scan
     val extra = PangGuaiTheme.extra
     val reduceMotion = LocalReduceMotion.current
+
+    // 非阻断的“等太久”提示：进入 Scanning 后 8 秒仍在同一阶段才出现。
+    // phase 一变，LaunchedEffect 就被取消并重置，不会残留到权限/错误/结果页；
+    // 全程不改 phase、不禁用相机/相册/手电，也不播放动效（避免闪烁）。
+    var showSlowScanHint by remember { mutableStateOf(false) }
+    LaunchedEffect(scan.phase) {
+        showSlowScanHint = false
+        if (scan.phase == ScanPhase.Scanning) {
+            delay(SlowScanHintMillis)
+            showSlowScanHint = true
+        }
+    }
 
     Box(
         modifier = modifier
@@ -130,6 +150,15 @@ fun ScanScreen(
                 color = Color.White.copy(alpha = 0.86f),
                 textAlign = TextAlign.Center,
             )
+            if (showSlowScanHint) {
+                Spacer(Modifier.height(PangGuaiSpacing.xs))
+                Text(
+                    text = "仍未识别？请让二维码充满取景框并保持稳定；屏幕反光时可调高亮度或换角度，也可从相册选图。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = Color.White.copy(alpha = 0.78f),
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (scan.cameraUnavailableReason != null) {
                 Spacer(Modifier.height(PangGuaiSpacing.xs))
                 Text(

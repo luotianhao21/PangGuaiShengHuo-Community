@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:33.292Z" hostname="BAQIAN-PC" time="1.496">
+  <properties/>
+  <testcase name="history onHome is derived from home membership not from a stale flag" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.001"/>
+  <testcase name="demo copy offers a single login step with no bind loop" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.001"/>
+  <testcase name="requesting add for a device already on home opens no sheet" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.0"/>
+  <testcase name="selected action drives the displayed price and duration" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.001"/>
+  <testcase name="scan recognition adds a device exactly once" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.74"/>
+  <testcase name="normalizeHomeCells drops duplicate ids and duplicate devices" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.002"/>
+  <testcase name="demo order summary aggregates the same order set" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.001"/>
+  <testcase name="one login is enough to reach a usable signed-in state" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.749"/>
+  <testcase name="adding a device from history marks it on home and flips call state" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.001"/>
+  <testcase name="confirming a sheet for an already present device changes nothing" classname="io.github.luotianhao21.pangguai.community.ui.demo.UiAuditRound2Test" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

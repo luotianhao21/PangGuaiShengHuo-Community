@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.QrDecoderTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.627Z" hostname="BAQIAN-PC" time="0.121">
+  <properties/>
+  <testcase name="decodes an inverted code on a dark background" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.035"/>
+  <testcase name="decodes a clean synthetic code from argb pixels" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.005"/>
+  <testcase name="short or inconsistent buffers return null" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.002"/>
+  <testcase name="decodes a plane with pixelStride two" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.011"/>
+  <testcase name="decodes a low contrast code on a blue tinted background" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.005"/>
+  <testcase name="the default level is the cheap camera level and still decodes a clean code" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.003"/>
+  <testcase name="solid and junk frames return null instead of throwing" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.02"/>
+  <testcase name="crop rectangle restricts decoding to the real image area" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.007"/>
+  <testcase name="decodes a plane whose rows are padded and followed by garbage" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.004"/>
+  <testcase name="official skip link parses into the SN field" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.001"/>
+  <testcase name="decodes a small code placed inside a large busy frame" classname="io.github.luotianhao21.pangguai.community.QrDecoderTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

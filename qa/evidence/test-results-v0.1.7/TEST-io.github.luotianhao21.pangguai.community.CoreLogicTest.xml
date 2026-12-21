@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.CoreLogicTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.286Z" hostname="BAQIAN-PC" time="0.021">
+  <properties/>
+  <testcase name="money formats and parses fen without floating point" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.002"/>
+  <testcase name="hlc adopts the wall clock when it advances" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.001"/>
+  <testcase name="device error codes map to the six states" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.002"/>
+  <testcase name="account keys are stable and do not leak the account id" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.003"/>
+  <testcase name="device id breaks ties deterministically" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.0"/>
+  <testcase name="hlc is strictly increasing within the same millisecond" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.0"/>
+  <testcase name="observe keeps the local clock ahead of the remote one" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.006"/>
+  <testcase name="hlc wire format round trips" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.0"/>
+  <testcase name="money sums without precision loss" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.0"/>
+  <testcase name="remark is normalised and truncated by code point" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.003"/>
+  <testcase name="official category codes map to the four families" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.001"/>
+  <testcase name="remark wins over original name but original stays available" classname="io.github.luotianhao21.pangguai.community.CoreLogicTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.136Z" hostname="BAQIAN-PC" time="0.119">
+  <properties/>
+  <testcase name="sha256 matches the known vector" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.04"/>
+  <testcase name="artifact size and digest must both match" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.029"/>
+  <testcase name="signing result outside OK is not treated as signed" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.001"/>
+  <testcase name="package identity rejects wrong package, downgrade and foreign signer" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.002"/>
+  <testcase name="sdk result status is only a client hint" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.001"/>
+  <testcase name="fake bridge records the hand-off payload and returns the configured outcome" classname="io.github.luotianhao21.pangguai.community.AlipayAndUpdateTest" time="0.04"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

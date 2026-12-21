@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.SessionCodecTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.958Z" hostname="BAQIAN-PC" time="0.001">
+  <properties/>
+  <testcase name="truncated payload is rejected" classname="io.github.luotianhao21.pangguai.community.SessionCodecTest" time="0.0"/>
+  <testcase name="round trip keeps every field including the upstream uid" classname="io.github.luotianhao21.pangguai.community.SessionCodecTest" time="0.001"/>
+  <testcase name="payload written before upstream uid existed still decodes" classname="io.github.luotianhao21.pangguai.community.SessionCodecTest" time="0.0"/>
+  <testcase name="empty optional fields decode as null" classname="io.github.luotianhao21.pangguai.community.SessionCodecTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

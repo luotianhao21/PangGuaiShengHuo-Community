@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.259Z" hostname="BAQIAN-PC" time="0.006">
+  <properties/>
+  <testcase name="initAliyunCaptcha uses the official option set" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.002"/>
+  <testcase name="config script precedes the sdk and carries region and prefix" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.0"/>
+  <testcase name="init timeout matches the official twelve seconds" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.0"/>
+  <testcase name="only userDismiss counts as a cancel" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.0"/>
+  <testcase name="newer api names that this client does not support are absent" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.001"/>
+  <testcase name="bridge calls are direct, named QeCaptchaBridge and never dynamic" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.002"/>
+  <testcase name="element ids and hidden layout match the official page" classname="io.github.luotianhao21.pangguai.community.AliyunCaptchaHtmlTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

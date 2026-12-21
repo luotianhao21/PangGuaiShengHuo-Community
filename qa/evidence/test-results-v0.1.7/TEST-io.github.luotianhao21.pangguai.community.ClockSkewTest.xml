@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.ClockSkewTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-21T08:49:30.270Z" hostname="BAQIAN-PC" time="0.014">
+  <properties/>
+  <testcase name="persistent skew keeps every change in the outbox and loses nothing" classname="io.github.luotianhao21.pangguai.community.ClockSkewTest" time="0.008"/>
+  <testcase name="a stubborn head does not block the entries behind it" classname="io.github.luotianhao21.pangguai.community.ClockSkewTest" time="0.003"/>
+  <testcase name="future hlc is corrected once and the change is delivered" classname="io.github.luotianhao21.pangguai.community.ClockSkewTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
