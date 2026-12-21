@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.FolderNavigationTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-21T05:05:03.986Z" hostname="BAQIAN-PC" time="0.007">
+  <properties/>
+  <testcase name="tab switch after opening a folder returns to the tab root" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.004"/>
+  <testcase name="any other destination leaves folder mode" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.002"/>
+  <testcase name="switching to another folder replaces both halves" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.0"/>
+  <testcase name="closing returns to root and clears the open folder" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.0"/>
+  <testcase name="route and openFolderId never disagree" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.0"/>
+  <testcase name="opening a folder moves route and openFolderId together" classname="io.github.luotianhao21.pangguai.community.FolderNavigationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -91,6 +91,10 @@ class OfficialHttpGateway(
         val outcome = call(
             path = "user/smsCode",
             fields = mapOf("phone" to phone, "template" to template),
+            // Anonymous endpoint: `user/smsCode` is called before any token exists. Passing "" here
+            // (instead of letting `tokenProvider()` decide) keeps the request anonymous; otherwise
+            // `call` would fail locally with "尚未登录胖乖账号" and never hit the network.
+            tokenOverride = "",
         ) { data -> data.asBoolean() ?: true } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
         return when (outcome) {
             is Outcome.Failure -> outcome
@@ -278,7 +282,9 @@ class OfficialHttpGateway(
             ?: return Outcome.failure(AppError.Unauthorized("尚未登录胖乖账号"))
         val bodyBuilder = FormBody.Builder()
         fields.forEach { (key, value) -> bodyBuilder.add(key, value) }
-        bodyBuilder.add("token", token)
+        // The official client only appends the form field when a token exists. Anonymous calls
+        // sign with an empty token and send `Authorization: ""`, but must not send `token=`.
+        if (token.isNotEmpty()) bodyBuilder.add("token", token)
         val request = prepare(path, token, riskValues).post(bodyBuilder.build()).build()
         return deliver(path, enqueue(request), parse)
     }

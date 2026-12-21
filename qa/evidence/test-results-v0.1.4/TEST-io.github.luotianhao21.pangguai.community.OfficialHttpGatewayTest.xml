@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-21T05:05:03.997Z" hostname="BAQIAN-PC" time="0.165">
+  <properties/>
+  <testcase name="upstream error code is mapped and the message survives" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.149"/>
+  <testcase name="anonymous sms code request is really sent with an empty token" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.008"/>
+  <testcase name="signed-in request carries the token in header and form" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.003"/>
+  <testcase name="anonymous login exchanges the code and parses the upstream token" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.002"/>
+  <testcase name="protected call without a token fails locally and sends nothing" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
