@@ -39,8 +39,8 @@ v0.1.4 的修复方向（匿名端点不附加 token）本身没错，但**用�
 | 项 | 值 |
 | --- | --- |
 | 文件 | `dist/PangGuaiShengHuo-Community-v0.1.5.apk` |
-| 字节数 | **待回读填入** |
-| SHA-256 | **待回读填入** |
+| 字节数 | **3,271,464** |
+| SHA-256 | `efeeb49c2c11666b096b22bde56f1f12f2927f39fbfe40d6d49d6b59a941c37d` |
 | applicationId | `io.github.luotianhao21.pangguai.community`（无后缀） |
 | 版本 | versionCode **6** / versionName **0.1.5** |
 | 签名证书 SHA-256 | `52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`（与 0.1.1–0.1.4 同一把） |
@@ -55,7 +55,13 @@ v0.1.4 的修复方向（匿名端点不附加 token）本身没错，但**用�
 
 ## 7. 模拟器观察（v0.1.5）
 
-_（构建后填写：安装、版本、预检触发、覆盖层是否出现、是否 12 s 超时、AVD 是否能加载 alicdn）_
+- 安装：`adb install -r dist/PangGuaiShengHuo-Community-v0.1.5.apk` → **Success**；`dumpsys` 回读 `versionCode=6 / versionName=0.1.5 / minSdk=26 / targetSdk=37`。
+- 冷启动：`am force-stop` 后 `am start -W` → `Status: ok`、`LaunchState: COLD`、**TotalTime 719 ms**。
+- 我的页（`uiautomator dump`）：`未登录`、`未登录胖乖账号`、`登录胖乖账号`、`同步：未同步`、`设置`、`检查更新`。
+- 登录页：`登录胖乖账号`、`手机号 + 短信验证码`、`手机号`、`短信验证码`、`获取验证码`、`登录`、以及“验证码由胖乖官方网关下发，只在本机内存短暂保存；本应用服务端不接收手机号验证码”。
+- **本轮未触发预检/覆盖层**：本代理手上没有获授权号码，且按约束不得用任何真实/伪造号码发起真实请求，故**没有点“获取验证码”**，也就无法观察滑块是否拉起。
+- 已保存的截图/XML 在 `.work/evidence-v0.1.5/`（不含手机号，未入 git）。
+- **未完成项**：`captcha/isNeedCaptcha`（needCaptcha=true）之后的**覆盖层实际渲染 / 滑块通过 / 短信下发**必须由用户真机手动完成；本轮不猜、不绕过、不宣称成功。
 
 ## 8. 既有未变限制
 
