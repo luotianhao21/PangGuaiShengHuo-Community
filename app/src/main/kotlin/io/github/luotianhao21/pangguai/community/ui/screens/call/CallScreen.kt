@@ -67,7 +67,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 信息优先级：设备是谁 → 现在什么状态 → 能做什么、多少钱 → 订单/支付宝交接到哪一步。
  * 状态诚实：
- * - 未绑定账号或上游未配置时，开始按钮禁用并给出原因，不伪造“已在线”；
+ * - 未登录账号或上游未配置时，开始按钮禁用并给出原因，不伪造“已在线”；
  * - 支付宝只显示“待服务端确认 / 已确认 / 失败 / 未知”，本地不宣布成功；
  * - 价格、时长、项目名全部来自上游字段，UI 不做任何推算。
  */
@@ -142,9 +142,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.CallBody(
 
         if (unbound) {
             PgNotice(
-                text = "需绑定胖乖账号后才能开始调用：设备状态与计费都以账号为凭据。",
+                text = "请先登录胖乖账号后才能开始调用：设备状态与计费都以账号为凭据。",
                 tone = NoticeTone.Warning,
-                actionLabel = "绑定",
+                actionLabel = "去登录",
                 onAction = actions::openLogin,
             )
         }
@@ -217,7 +217,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CallBody(
                 }
                 val selected = session.actions.firstOrNull { it.id == session.selectedActionId }
                 val blockedReason = when {
-                    unbound -> "需先绑定胖乖账号"
+                    unbound -> "请先登录胖乖账号"
                     upstreamBlocked -> "上游访问未配置"
                     selected == null -> "请选择动作"
                     !selected.enabled -> selected.disabledReason ?: "该动作当前不可用"

@@ -211,7 +211,7 @@ private fun HomeHeader(
                     color = MiuixTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = accountLabel?.let { "社区版 · $it" } ?: "社区版 · 未绑定账号",
+                text = accountLabel?.let { "社区版 · $it" } ?: "社区版 · 未登录账号",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onBackgroundVariant,
                     maxLines = 1,
@@ -297,7 +297,7 @@ private fun SyncPill(
                     contentDescription = when {
                         syncing -> "正在同步账号数据"
                         actionable -> "同步账号数据"
-                        else -> "未绑定胖乖账号，无法同步"
+            else -> "未登录胖乖账号，暂时无法同步"
                     }
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +320,7 @@ private fun SyncPill(
     }
 }
 
-/** 顶部同步胶囊文案：必须与真实同步状态一致，未绑定账号时显示“未同步”。 */
+/** 顶部同步胶囊文案：必须与真实同步状态一致，未登录账号时显示“未同步”。 */
 private fun syncLabel(state: PangGuaiUiState): String {
     if (state.home.syncing) return "同步中"
     return when (state.profile.sync.state) {

@@ -10,9 +10,9 @@
 | Android 真实编译（JDK21 / SDK37.2 / Gradle 9.9.4 / AGP 9.5.3 / Kotlin 2.5.0） | `. .\deploy\scripts\android-env.ps1; .\.tools\gradle-9.9.4\bin\gradle.bat --no-daemon :app:compileDebugKotlin` | UI 首轮交付：**BUILD SUCCESSFUL / 0 error / 0 ui 警告**（`android-compile-final.log`）。登录改为手机号+验证码后：`community/ui`、`community/feature` 仍 **0 error**；整模块当前停在 `app/` 层 1 条在写中的错误（`android-compile-login2.log`，见 §5） |
 | 含 `@Preview` 的 UI 编译 | 同上（`DemoPreviews.kt` 在 `app/src/main` 内） | 通过，0 error |
 | 桌面类型检查（Miuix 0.9.5-rc06 + Compose 1.13.0 桌面产物，同一份源码） | `gradle compileKotlin`（`.work/ui-implementer/check`） | 通过 |
-| 单元测试（纯 JVM，不依赖设备） | `gradle test` | **40/40 通过**：`DragReorderControllerTest` 10 + `PangGuaiDemoStateTest` 22 + `UiAuditRound2Test` 8（重复添加/汇总口径/选中价格/首页成员关系/网格去重等回归） |
+| 单元测试（纯 JVM，不依赖设备） | `gradle test` | **42/42 通过**：`DragReorderControllerTest` 10 + `PangGuaiDemoStateTest` 22 + `UiAuditRound2Test` 10（含：演示文案无“登录并绑定/需绑定胖乖”循环、一次登录即进入可用已登录态）。Android 侧同源测试已由架构代理同步到 `app/src/test`，**全量 112 项通过、`assembleDebug` 成功**（架构代理实测，非本次渲染范围） |
 | 图标母版一致性 | `python design/tools/gen_icon_assets.py --check` | `图标生成物与母版一致（11 个图形）` |
-| 离屏截图 | `gradle renderShots`（ImageComposeScene，双帧） | 12 张 PNG → `design/screenshots/`（第二轮整改后全部重渲染，色板/统计/价格摘要已更新） |
+| 离屏截图 | `gradle renderShots`（ImageComposeScene，双帧，390×844@2x） | 12 张 PNG → `design/screenshots/`；2026-12-21 07:58 全部重渲染（生产屏幕新文案落地后），含登录/我的/调用未登录提示三张重点核对 |
 
 > 说明：Android 编译早期失败点全部位于 `core/`、`data/`（架构代理写域，`Outcome.kt` 的 inline 虚函数、
 > `JsonHttpClient.kt` 的 lambda 作用域等），`community/ui` 与 `community/feature` 命中 **0** 条；
@@ -45,7 +45,7 @@
 | 20b | 登录=手机号+短信验证码（`user/smsCode`→`user/reg`）：发码按钮/冷却倒计时/重发、手机号与验证码校验、无密码字段、上游未配置与需图形验证两类提示 | `model/StateModels.kt#LoginState`、`SettingsScreen.kt#LoginScreen`、`PangGuaiActions`（`updateLoginPhone/updateLoginCode/requestLoginCode/submitLogin`，旧方法 `@Deprecated`）、`demo/DemoState.kt` | 截图 11（未配置）/12（已发码、42s 重发、主色提交）；单测 5 条：未配置阻断、手机号校验、发码冷却+提示、短验证码拒绝、成功登录掩码手机号且清空验证码 | 已验证（视觉 + 逻辑）；真实发码/图形验证待上游联调 |
 | 21 | 动效克制、尊重 reduced motion | `PangGuaiMotion`、`LocalReduceMotion`（骨架/扫描线/进度/页面过渡全部受控） | 单测 `theme and reduce motion…` | 逻辑已验证 |
 | 22 | 无障碍 contentDescription、≥48dp、对比度、明暗 | 语义合并 + `onClick/onLongClick` 动作 + 触控令牌 | 代码审查（`UI_GUIDE §8`） | 未验证（未做像素级对比度测量，交独立 UI 审计） |
-| 23 | 状态诚实：未绑定/未配置上游明确引导、不伪造成功 | `UpstreamConfig`、`AccountBinding`、`PaymentStage`、调用页/登录页阻断 | 单测 3 项（默认未绑定、登录被阻断、支付停在待确认）；截图 05/09/11 | 已验证 |
+| 23 | 状态诚实：未登录/未配置上游明确引导、不伪造成功 | `UpstreamConfig`、`AccountBinding`、`PaymentStage`、调用页/登录页阻断 | 单测 3 项（默认未绑定、登录被阻断、支付停在待确认）；截图 05/09/11 | 已验证 |
 
 ## 2b. 第二轮独立审计整改对照
 
@@ -84,6 +84,8 @@
 
 > 暗色色板实测均 ≥6.0（`statusIdle` 8.71、`onSurfaceContainerVariant` 6.62 等），本轮未改。
 > 以上为静态色值计算，**不等于**运行时像素采样；未做真机截图取色。
+
+| 登录闭环 | 移除“先绑定才能登录”的循环 | 演示文案改为“请先登录胖乖账号 / 登录胖乖账号 / 登录 / 登录中…”；新增 `demoLoginReadyState()`（上游已配置、未登录、停在登录页）；登录成功为 `AccountBinding.Bound` 且可立即发起调用；社区同步在登录后自动进行 | `UiAuditRound2Test` 2 条回归（文案无循环关键词 + 一次登录即可用）；**登录页生产屏幕文案由架构代理同步**，截图待其落地后重渲染 |
 
 ## 3. 未验证项与原因
 

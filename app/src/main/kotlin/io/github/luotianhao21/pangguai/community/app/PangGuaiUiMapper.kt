@@ -1,6 +1,7 @@
 package io.github.luotianhao21.pangguai.community.app
 
 import io.github.luotianhao21.pangguai.community.core.money.Money
+import io.github.luotianhao21.pangguai.community.data.repository.UpstreamIdentity
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceState
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceType
 import io.github.luotianhao21.pangguai.community.domain.home.Folder
@@ -145,6 +146,21 @@ object PangGuaiUiMapper {
             maskedPhone = maskedPhone.orEmpty(),
             avatarInitial = name.take(1).ifBlank { "胖" },
             binding = if (bound) AccountBinding.Bound else AccountBinding.Unbound,
+        )
+    }
+
+    /**
+     * Account view derived from the **upstream login**, not from the community session: a user
+     * whose community sync is temporarily down is still "已登录".
+     */
+    fun accountOf(identity: UpstreamIdentity?, binding: AccountBinding): AccountInfo {
+        val name = identity?.displayName?.takeIf { it.isNotBlank() }
+            ?: if (binding == AccountBinding.Unbound) "未登录" else "胖乖用户"
+        return AccountInfo(
+            nickname = name,
+            maskedPhone = identity?.maskedPhone.orEmpty(),
+            avatarInitial = name.take(1).ifBlank { "胖" },
+            binding = binding,
         )
     }
 

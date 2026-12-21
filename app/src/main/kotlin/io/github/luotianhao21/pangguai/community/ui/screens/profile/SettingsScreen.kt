@@ -102,17 +102,23 @@ fun SettingsScreen(
                 cornerRadius = PangGuaiRadius.card,
                 colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
             ) {
-                // 未绑定账号时同步按钮不可点：同步以账号标识为键，点了只会失败（审计 P2）。
+                // 未登录时同步按钮不可点；已登录但社区未连时可点一次“重试”（只尝试一次，不循环）。
                 val bound = state.profile.account.binding == io.github.luotianhao21.pangguai.community.ui.model.AccountBinding.Bound
+                val syncEnabled = state.profile.sync.enabled
                 PgListRow(
                     icon = PgIcons.sync,
                     title = "立即同步",
                     subtitle = when {
-                        bound -> state.profile.sync.message
+                        !bound -> "登录胖乖账号后可同步"
+                        !syncEnabled -> state.profile.sync.reason ?: "社区同步暂不可用，可点此重试"
+                        else -> state.profile.sync.message
                             ?: "把本地的历史、文件夹与备注推送到同步服务端"
-                        else -> "需先绑定胖乖账号，同步以账号标识为键"
                     },
-                    trailingText = if (bound) state.profile.sync.state.label else "需绑定",
+                    trailingText = when {
+                        !bound -> "需登录"
+                        !syncEnabled -> "暂不可用"
+                        else -> state.profile.sync.state.label
+                    },
                     onClick = if (bound) actions::syncNow else null,
                 )
                 PgListRow(
@@ -157,7 +163,7 @@ private fun SectionLabel(text: String) {
 }
 
 /**
- * 登录 / 绑定胖乖账号：**手机号 + 短信验证码**。
+ * 登录胖乖账号：**手机号 + 短信验证码**。
  *
  * 协议依据：官方 `user/smsCode`（phone, template）下发短信码，`user/reg`（channel, phone, verify）
  * 完成登录/注册合一（见 `docs/reverse/official/01-identity-auth.md` §4）。没有密码字段。
@@ -195,7 +201,7 @@ fun LoginScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         PgTopBar(
-            title = "绑定胖乖账号",
+            title = "登录胖乖账号",
             subtitle = "手机号 + 短信验证码",
             onBack = actions::closeLogin,
         )
@@ -281,7 +287,7 @@ fun LoginScreen(
                     text = when {
                         login.submitting -> "登录中…"
                         blocked -> "上游未配置，暂不可登录"
-                        else -> "登录并绑定"
+                        else -> "登录"
                     },
                     style = MiuixTheme.textStyles.button,
                 )

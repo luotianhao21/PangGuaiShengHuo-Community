@@ -48,10 +48,10 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 我的：账号绑定状态、上游访问状态、同步状态、设置入口与退出。
+ * 我的：账号登录状态、上游访问状态、同步状态、设置入口与退出。
  *
  * 状态诚实原则（与逆向报告对齐）：
- * - 未绑定账号时明确写“需绑定胖乖账号”，并提供登录入口；
+ * - 未登录时明确写“登录胖乖账号”，并提供登录入口；
  * - 当前构建未配置上游访问时，用警告条说明原因，不显示“已同步/在线成功”；
  * - 退出登录走确认弹窗，由核心层清理本地会话与同步队列。
  */
@@ -83,7 +83,7 @@ fun ProfileScreen(
             if (!profile.upstream.configured) {
                 PgNotice(
                     text = profile.upstream.message
-                        ?: "当前构建未配置上游访问：设备状态、项目价格与订单需绑定胖乖账号后才能获取。",
+            ?: "当前构建未配置上游访问：设备状态、项目价格与订单需登录胖乖账号后才能获取。",
                     tone = NoticeTone.Warning,
                 )
             }
@@ -140,7 +140,7 @@ fun ProfileScreen(
                 )
             } else {
                 PgNotice(
-                    text = "未绑定账号时，设备状态与订单来自本地缓存；扫码仍可使用。",
+            text = "未登录时，设备状态与订单来自本地缓存；扫码仍可使用。",
                     tone = NoticeTone.Neutral,
                 )
             }
@@ -195,7 +195,7 @@ private fun AccountCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (account.maskedPhone.isBlank()) "未绑定胖乖账号" else account.maskedPhone,
+                    text = if (account.maskedPhone.isBlank()) "未登录胖乖账号" else account.maskedPhone,
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
@@ -209,11 +209,11 @@ private fun AccountCard(
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     minHeight = PangGuaiSizes.touchTarget,
                 ) {
-                    Text(text = "绑定账号", style = MiuixTheme.textStyles.button)
+                    Text(text = "登录胖乖账号", style = MiuixTheme.textStyles.button)
                 }
             } else {
                 TextButton(
-                    text = "切换",
+                    text = "切换账号",
                     onClick = onSwitch,
                     minHeight = PangGuaiSizes.touchTarget,
                 )
@@ -313,7 +313,7 @@ private fun SyncCard(
             TextButton(
                 text = when {
                     sync.state == SyncState.Syncing -> "同步中…"
-                    !actionable -> "需绑定"
+                    !actionable -> "需登录"
                     else -> "立即同步"
                 },
                 onClick = onSync,

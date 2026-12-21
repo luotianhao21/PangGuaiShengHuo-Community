@@ -79,11 +79,11 @@ class SessionRepository(
 
     /** Guarantees a usable access token, refreshing once when it is about to expire. */
     suspend fun accessToken(forceRefresh: Boolean = false): Outcome<String> {
-        val current = _session.value ?: return Outcome.failure(AppError.Unauthorized("尚未绑定胖乖账号"))
+        val current = _session.value ?: return Outcome.failure(AppError.Unauthorized("尚未登录胖乖账号"))
         val stillValid = current.accessExpiresAtMillis - time.nowMillis() > ACCESS_SAFETY_MARGIN_MILLIS
         if (!forceRefresh && stillValid) return Outcome.success(current.accessToken)
         return refreshMutex.withLock {
-            val latest = _session.value ?: return@withLock Outcome.failure(AppError.Unauthorized("尚未绑定胖乖账号"))
+            val latest = _session.value ?: return@withLock Outcome.failure(AppError.Unauthorized("尚未登录胖乖账号"))
             val nowValid = latest.accessExpiresAtMillis - time.nowMillis() > ACCESS_SAFETY_MARGIN_MILLIS
             if (nowValid && !forceRefresh) return@withLock Outcome.success(latest.accessToken)
 
@@ -131,6 +131,7 @@ class SessionRepository(
             deviceKey = response.device.deviceKey.ifBlank { response.device.deviceKey },
             displayName = displayName,
             maskedPhone = null,
+            upstreamUid = response.user.upstream?.uid?.takeIf { it.isNotBlank() },
         )
         sessionStore.save(material)
         _session.value = material

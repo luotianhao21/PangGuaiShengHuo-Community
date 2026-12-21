@@ -2,6 +2,7 @@ package io.github.luotianhao21.pangguai.community.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.luotianhao21.pangguai.community.data.repository.CommunityLinkResult
 import io.github.luotianhao21.pangguai.community.core.time.TimeProvider
 import io.github.luotianhao21.pangguai.community.core.util.AppError
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
@@ -103,6 +104,8 @@ class PangGuaiViewModel(
     private val snackbarIds = AtomicLong(0)
     private var homeJob: Job? = null
     private var ordersJob: Job? = null
+    /** History collector of the active scope; cancelled on scope change so rows cannot leak across. */
+    private var historyJob: Job? = null
     private var scanned: io.github.luotianhao21.pangguai.community.data.remote.official.ScannedDevice? = null
     private var pendingGoodsId: String? = null
     private var reduceMotion = false
@@ -112,9 +115,14 @@ class PangGuaiViewModel(
     private var pendingRelease: UpdateRelease? = null
     private var downloadedApk: java.io.File? = null
     private var guestKey: String = io.github.luotianhao21.pangguai.community.data.repository.AccountScope.PENDING_GUEST_KEY
+    /** Last known account scope; kept across a community outage so local rows stay visible. */
+    private var activeAccountKey: String? = null
+    /** Upstream uid the cached scope belongs to; a different uid drops it. */
+    private var lastUpstreamUid: String? = null
     private val pollDelayMillis = 1_500L
 
     init {
+        observeUpstreamAuth()
         observeSession()
         viewModelScope.launch {
             guestKey = io.github.luotianhao21.pangguai.community.data.repository.AccountScope
@@ -123,6 +131,13 @@ class PangGuaiViewModel(
             refreshProfile()
             refreshHome()
             refreshOrders(initial = true)
+            // Cold start: the community exchange happens behind the UI, never inside restore().
+            val auth = container.upstreamAuthRepository.snapshot()
+            if (auth.loggedIn && !auth.communityLinked) {
+                launch {
+                    container.upstreamAuthRepository.ensureCommunityLink()
+                }
+            }
             syncQuietly()
         }
     }
@@ -137,19 +152,22 @@ class PangGuaiViewModel(
                 if (session == null) {
                     homeJob?.cancel()
                     ordersJob?.cancel()
+                    // The community session is gone (expired / replay-revoked): drop only the sync
+                    // connection so the next sync retries the exchange instead of assuming it is up.
+                    container.upstreamAuthRepository.markCommunityDisconnected()
                     // Unbound is not "empty": locally created folders/devices stay visible.
                     observeHome(scopeKey())
                     _state.update {
                         it.copy(
                             home = it.home.copy(accountLabel = null),
                             orders = OrdersState(),
-                            profile = it.profile.copy(
-                                account = PangGuaiUiMapper.accountOf(null, null, bound = false),
-                                sync = SyncStatus(state = SyncState.Idle),
-                            ),
+                            // The account card follows the upstream login, never the community
+                            // session: losing the sync connection must not look like a logout.
+                            profile = it.profile.copy(sync = it.profile.sync.copy(state = SyncState.Idle)),
                         )
                     }
                 } else {
+                    activeAccountKey = session.accountKey
                     refreshProfile()
                     migrateGuestRows(session.accountKey)
                     observeHome(session.accountKey)
@@ -157,6 +175,69 @@ class PangGuaiViewModel(
                     refreshHome()
                 }
             }
+        }
+    }
+
+    /**
+     * Login state comes from the upstream identity; the community link is only the sync
+     * connection. When the link becomes available we migrate guest rows and sync once.
+     */
+    private fun observeUpstreamAuth() {
+        viewModelScope.launch {
+            var wasLinked = container.upstreamAuthRepository.state.value.communityLinked
+            container.upstreamAuthRepository.state.collect { auth ->
+                applyAuthToProfile(auth)
+                if (!wasLinked && auth.communityLinked) {
+                    val session = container.sessionRepository.session.value
+                    if (session != null) {
+                        activeAccountKey = session.accountKey
+                        migrateGuestRows(session.accountKey)
+                        observeHome(session.accountKey)
+                        observeOrders(session.accountKey)
+                        refreshHome()
+                        refreshOrders(initial = true)
+                        syncQuietly()
+                    }
+                }
+                wasLinked = auth.communityLinked
+            }
+        }
+    }
+
+    private fun applyAuthToProfile(auth: io.github.luotianhao21.pangguai.community.data.repository.UpstreamAuthState) {
+        val uid = auth.identity?.uid?.takeIf { auth.loggedIn }
+        if (uid != lastUpstreamUid) {
+            // Account switched (or signed out): the remembered scope and its collectors belong to
+            // the previous account and must not feed the UI any more.
+            lastUpstreamUid = uid
+            activeAccountKey = null
+            homeJob?.cancel()
+            ordersJob?.cancel()
+            historyJob?.cancel()
+            lastHistory = emptyList()
+        }
+        val binding = if (auth.loggedIn) AccountBinding.Bound else AccountBinding.Unbound
+        val account = PangGuaiUiMapper.accountOf(identity = auth.identity, binding = binding)
+        _state.update {
+            it.copy(
+                profile = it.profile.copy(
+                    account = account,
+                    sync = it.profile.sync.copy(
+                        enabled = auth.communityLinked,
+                        reason = if (auth.loggedIn && !auth.communityLinked) {
+                            auth.communityMessage ?: "社区同步暂不可用"
+                        } else if (!auth.loggedIn) {
+                            "登录胖乖账号后可同步"
+                        } else {
+                            null
+                        },
+                        communityLinkMessage = auth.communityMessage,
+                    ),
+                ),
+                home = it.home.copy(
+                    accountLabel = auth.identity?.displayName?.takeIf { auth.loggedIn },
+                ),
+            )
         }
     }
 
@@ -172,12 +253,14 @@ class PangGuaiViewModel(
             .forEach { guest ->
                 runCatching { container.libraryRepository.migrateAccount(guest, accountKey) }
             }
-        guestKey = io.github.luotianhao21.pangguai.community.data.repository.AccountScope
-            .keyFor(sessionAccountKey = accountKey, installId = installId)
+        // `guestKey` deliberately keeps the real guest key: migrating rows must never turn the
+        // guest scope into the account scope, otherwise a later logout keeps writing to the old
+        // account.
     }
 
     private fun observeHome(accountKey: String) {
         homeJob?.cancel()
+        historyJob?.cancel()
         homeJob = viewModelScope.launch {
             container.libraryRepository.observeFolders(accountKey).collect { folders ->
                 val placements = container.libraryRepository.observePlacements(accountKey).first()
@@ -188,7 +271,7 @@ class PangGuaiViewModel(
                 applyHome(folders, placements)
             }
         }
-        viewModelScope.launch {
+        historyJob = viewModelScope.launch {
             container.libraryRepository.observeHistory(accountKey).collect { entries ->
                 lastHistory = entries
                 emitHistory()
@@ -207,7 +290,7 @@ class PangGuaiViewModel(
         val cells = PangGuaiUiMapper.cellsOf(folders, placements) { deviceId ->
             deviceStates[deviceId] ?: DeviceState.UNKNOWN
         }
-        val session = container.sessionRepository.session.value
+        val auth = container.upstreamAuthRepository.snapshot()
         val callKey = scanned?.deviceKey ?: _state.value.call?.device?.let { "pangguai:${it.id}" }
         if (callKey != null) {
             val onHome = isOnHome(callKey)
@@ -217,7 +300,7 @@ class PangGuaiViewModel(
             it.copy(
                 home = it.home.copy(
                     cells = cells,
-                    accountLabel = session?.displayName,
+                    accountLabel = auth.identity?.displayName?.takeIf { auth.loggedIn },
                     loading = false,
                 ),
             )
@@ -280,13 +363,18 @@ class PangGuaiViewModel(
         return text.contains("验证") || text.contains("风控") ||
             text.contains("captcha", ignoreCase = true)
     }
-    /** Local-first: guest rows live under a per-install key until an account is bound. */
+    /**
+     * Local-first: guest rows live under a per-install key until an account is known.
+     *
+     * Once an account key has been seen it is kept even if the community session drops: a sync
+     * outage must not swap the visible rows back to the (empty) guest scope.
+     */
     private fun scopeKey(): String =
-        container.sessionRepository.session.value?.accountKey ?: guestKey
+        container.sessionRepository.session.value?.accountKey ?: activeAccountKey ?: guestKey
 
     private fun requireAccount(): String? {
         val account = container.sessionRepository.session.value?.accountKey
-        if (account == null) snack("请先绑定胖乖账号", SnackbarKind.Warning)
+        if (account == null) snack("请先登录胖乖账号", SnackbarKind.Warning)
         return account
     }
 
@@ -539,14 +627,21 @@ class PangGuaiViewModel(
                     ?: Outcome.failure(AppError.Unauthorized())
                 is ConfirmAction.DeleteHistoryEntry -> account?.let { container.libraryRepository.removeHistory(it, action.deviceId) }
                     ?: Outcome.failure(AppError.Unauthorized())
-                is ConfirmAction.UnbindAccount -> container.upstreamAuthRepository.signOut()
+                // Signing out must run the *same* path as the toolbar action: clearing only the
+                // repository would leave the cached scope and the UI pointing at the old account.
+                is ConfirmAction.UnbindAccount -> {
+                    signOutInternal()
+                    Outcome.success(Unit)
+                }
             }
             _state.update { it.copy(dialogs = it.dialogs.copy(confirm = null)) }
             when (result) {
                 is Outcome.Failure -> fail(result.error)
-                is Outcome.Success -> snack("已完成", SnackbarKind.Success)
+                is Outcome.Success -> if (confirm.action !is ConfirmAction.UnbindAccount) {
+                    snack("已完成", SnackbarKind.Success)
+                }
             }
-            refreshHome()
+            if (confirm.action !is ConfirmAction.UnbindAccount) refreshHome()
         }
     }
 
@@ -703,7 +798,7 @@ class PangGuaiViewModel(
                 is QrPayload.OfficialScan -> payload.field to payload.value
                 is QrPayload.Device -> "SN" to payload.deviceNo
                 is QrPayload.CardNumber -> {
-                    rejectScan("卡号二维码需要在官方客户端绑定，本版本未启用")
+                rejectScan("卡号二维码需要在官方客户端激活，本版本未启用")
                     return@launch
                 }
                 is QrPayload.WebLink -> {
@@ -1064,7 +1159,7 @@ class PangGuaiViewModel(
         if (container.sessionRepository.session.value == null) {
             // Orders come from the server, so unbound means "nothing to show", not an error.
             _state.update { it.copy(orders = OrdersState()) }
-            snack("绑定账号后可查看订单", SnackbarKind.Warning)
+            snack("登录胖乖账号后可查看订单", SnackbarKind.Warning)
             return
         }
         val account = scopeKey()
@@ -1125,12 +1220,57 @@ class PangGuaiViewModel(
     }
 
     private suspend fun syncQuietly(manual: Boolean = false) {
-        if (container.sessionRepository.session.value == null) {
-            // Unbound account: nothing to sync. Reporting "sync failed" here is misleading.
+        val auth = container.upstreamAuthRepository.snapshot()
+        if (!auth.loggedIn) {
+            // Not logged in is not "sync failed"; the card says how to enable sync.
             _state.update {
-                it.copy(profile = it.profile.copy(sync = SyncStatus(state = SyncState.Idle)))
+                it.copy(
+                    profile = it.profile.copy(
+                        sync = SyncStatus(state = SyncState.Idle, enabled = false, reason = "登录胖乖账号后可同步"),
+                    ),
+                )
             }
-            if (manual) snack("请先绑定胖乖账号", SnackbarKind.Warning)
+            if (manual) snack("请先登录胖乖账号", SnackbarKind.Warning)
+            return
+        }
+        // Gate on the real session, not on a cached flag: a revoked session leaves the flag stale.
+        if (container.sessionRepository.session.value == null) {
+            // Exactly one attempt per user action: no retry loop while the backend is down.
+            when (val link = container.upstreamAuthRepository.ensureCommunityLink()) {
+                is CommunityLinkResult.Failed -> {
+                    _state.update {
+                        it.copy(
+                            profile = it.profile.copy(
+                                sync = it.profile.sync.copy(
+                                    state = SyncState.Idle,
+                                    enabled = false,
+                                    reason = container.upstreamAuthRepository.snapshot().communityMessage
+                                        ?: "社区同步暂不可用",
+                                    communityLinkMessage = container.upstreamAuthRepository.snapshot().communityMessage,
+                                ),
+                            ),
+                        )
+                    }
+                    if (manual) {
+                        snack("已登录胖乖；社区同步暂不可用：" + link.reason, SnackbarKind.Warning, actionLabel = "重试")
+                    }
+                    return
+                }
+                else -> Unit
+            }
+        }
+        if (container.sessionRepository.session.value == null) {
+            _state.update {
+                it.copy(
+                    profile = it.profile.copy(
+                        sync = it.profile.sync.copy(
+                            state = SyncState.Idle,
+                            enabled = false,
+                            reason = "社区同步暂不可用：连接尚未建立",
+                        ),
+                    ),
+                )
+            }
             return
         }
         val result = container.syncCoordinator.syncNow()
@@ -1164,13 +1304,13 @@ class PangGuaiViewModel(
     override fun requestUnbindAccount() {
         val account = _state.value.profile.account
         if (account.binding != AccountBinding.Bound) {
-            snack("当前未绑定账号", SnackbarKind.Warning)
+            snack("当前未登录胖乖账号", SnackbarKind.Warning)
             return
         }
         confirm(
-            title = "解除绑定",
+            title = "退出登录",
             message = "将退出胖乖账号并清除本机保存的登录令牌，本地记录保留。",
-            confirmLabel = "解除绑定",
+            confirmLabel = "退出登录",
             action = ConfirmAction.UnbindAccount(account.nickname),
         )
     }
@@ -1290,18 +1430,44 @@ class PangGuaiViewModel(
     }
 
     override fun signOut() {
-        viewModelScope.launch {
-            container.upstreamAuthRepository.signOut()
-            _state.update {
-                it.copy(
-                    profile = it.profile.copy(account = PangGuaiUiMapper.accountOf(null, null, bound = false)),
-                    home = it.home.copy(cells = emptyList(), accountLabel = null),
-                    history = it.history.copy(entries = emptyList()),
-                    orders = OrdersState(),
-                )
-            }
-            snack("已退出绑定", SnackbarKind.Success)
+        viewModelScope.launch { signOutInternal() }
+    }
+
+    /**
+     * Single sign-out path: clear both auth halves, drop the cached scope and every collector, wipe
+     * the account-specific UI state, then re-observe the guest scope.
+     */
+    private suspend fun signOutInternal() {
+        container.upstreamAuthRepository.signOut()
+        activeAccountKey = null
+        lastUpstreamUid = null
+        homeJob?.cancel()
+        ordersJob?.cancel()
+        historyJob?.cancel()
+        lastHistory = emptyList()
+        lastFolders = emptyMap()
+        lastPlacements = emptyMap()
+        deviceStates.clear()
+        _state.update {
+            it.copy(
+                profile = it.profile.copy(
+                    account = PangGuaiUiMapper.accountOf(identity = null, binding = AccountBinding.Unbound),
+                    sync = SyncStatus(state = SyncState.Idle, enabled = false, reason = "登录胖乖账号后可同步"),
+                ),
+                home = it.home.copy(cells = emptyList(), accountLabel = null, openFolderId = null),
+                history = it.history.copy(entries = emptyList()),
+                orders = OrdersState(),
+                login = LoginState(),
+                call = null,
+                route = PangGuaiRoute.Root,
+                snackbar = null,
+                dialogs = it.dialogs.copy(confirm = null),
+            )
         }
+        // Back to the guest scope so new rows cannot land under the account that just signed out.
+        observeHome(scopeKey())
+        refreshOrders(initial = true)
+        snack("已退出登录", SnackbarKind.Success)
     }
 
     // ---------------------------------------------------------------------------------------
@@ -1359,11 +1525,21 @@ class PangGuaiViewModel(
                         it.navigate(PangGuaiRoute.Root)
                             .copy(login = LoginState(hint = "登录成功", code = ""))
                     }
-                    snack("登录成功", SnackbarKind.Success)
+                    snack("已登录胖乖账号", SnackbarKind.Success)
                     refreshProfile()
                     refreshHome()
                     refreshOrders(initial = true)
-                    syncQuietly()
+                    // Community exchange runs behind the login; failure only limits sync.
+                    launch {
+                        when (val link = container.upstreamAuthRepository.ensureCommunityLink()) {
+                            is CommunityLinkResult.Failed -> snack(
+                                "已登录胖乖；社区同步暂不可用：" + link.reason,
+                                SnackbarKind.Warning,
+                                actionLabel = "重试",
+                            )
+                            else -> Unit
+                        }
+                    }
                 }
             }
         }
@@ -1391,8 +1567,9 @@ class PangGuaiViewModel(
     // ---------------------------------------------------------------------------------------
 
     private suspend fun refreshProfile() {
-        val session = container.sessionRepository.session.value
-        val account = PangGuaiUiMapper.accountOf(session?.displayName, session?.maskedPhone, session != null)
+        val auth = container.upstreamAuthRepository.snapshot()
+        val binding = if (auth.loggedIn) AccountBinding.Bound else AccountBinding.Unbound
+        val account = PangGuaiUiMapper.accountOf(identity = auth.identity, binding = binding)
         val pending = runCatching { container.syncCoordinator.pendingCount() }.getOrDefault(0)
         _state.update {
             it.copy(
@@ -1402,7 +1579,17 @@ class PangGuaiViewModel(
                         configured = container.officialGateway.isConfigured,
                         message = if (container.officialGateway.isConfigured) null else "未配置上游访问密钥（appSecret），登录与设备操作不可用",
                     ),
-                    sync = it.profile.sync.copy(state = if (session == null) SyncState.Idle else it.profile.sync.state),
+                    sync = it.profile.sync.copy(
+                        state = if (!auth.loggedIn) SyncState.Idle else it.profile.sync.state,
+                        enabled = auth.communityLinked,
+                        reason = when {
+                            !auth.loggedIn -> "登录胖乖账号后可同步"
+                            !auth.communityLinked -> auth.communityMessage ?: "社区同步暂不可用"
+                            else -> null
+                        },
+                        communityLinkMessage = auth.communityMessage,
+                        pendingCount = pending,
+                    ),
                 ),
             )
         }

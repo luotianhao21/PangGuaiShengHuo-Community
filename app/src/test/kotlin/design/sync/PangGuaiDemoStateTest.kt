@@ -221,14 +221,15 @@ class PangGuaiDemoStateTest {
     }
 
     @Test
-    fun `starting a call is blocked while the account is unbound`() {
+    fun `starting a call is blocked while signed out`() {
         val device = rootDevices().first { it.status.canStart }
         demo.actions.openCall(device.id)
         val before = demo.state.call!!.phase
         demo.actions.startCall()
 
         assertEquals(before, demo.state.call!!.phase)
-        assertTrue(demo.state.snackbar!!.text.contains("绑定"))
+        assertTrue(demo.state.snackbar!!.text.contains("请先登录"))
+        assertTrue(!demo.state.snackbar!!.text.contains("绑定"))
     }
 
     @Test

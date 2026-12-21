@@ -54,7 +54,7 @@ class SyncCoordinator(
 
     suspend fun syncNow(): Outcome<SyncReport> = mutex.withLock {
         val accountKey = sessionRepository.currentAccountKey()
-            ?: return@withLock Outcome.failure(AppError.Unauthorized("尚未绑定胖乖账号"))
+            ?: return@withLock Outcome.failure(AppError.Unauthorized("尚未登录胖乖账号"))
         val settings = settingsStore.current()
         if (!settings.syncEnabled) {
             return@withLock Outcome.failure(AppError.InvalidInput("同步已在设置中关闭"))

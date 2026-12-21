@@ -212,18 +212,18 @@ data class SessionSnapshot(
 )
 
 /** The upstream gateway. Implemented by [OfficialHttpGateway] and [FixtureOfficialGateway]. */
-interface OfficialGateway {
+interface OfficialGateway : io.github.luotianhao21.pangguai.community.data.repository.UpstreamLoginGateway {
     val config: OfficialConfig
 
-    val isConfigured: Boolean get() = config.isConfigured
+    override val isConfigured: Boolean get() = config.isConfigured
 
     suspend fun scan(rawPayload: String, scanField: String, scanValue: String): Outcome<ScannedDevice>
 
     /** `user/smsCode` — sends the login verification code to [phone]. */
-    suspend fun sendSmsCode(phone: String, template: String = "1"): Outcome<Unit>
+    override suspend fun sendSmsCode(phone: String, template: String): Outcome<Unit>
 
     /** `user/reg` — phone + SMS code login. Returns the upstream token on success. */
-    suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount>
+    override suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount>
 
     /** `goods/normal/skus` — programmes available for one device. */
     suspend fun skus(goodsId: String): Outcome<List<ServiceSku>>

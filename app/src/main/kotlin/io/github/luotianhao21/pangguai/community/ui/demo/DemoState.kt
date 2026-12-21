@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
  * 存在的意义：UI 先于核心层完成，必须能在没有上游密钥、没有 ViewModel 的情况下
  * 真实走查所有页面、弹窗、拖拽与状态机。为此这里实现了 [PangGuaiActions] 的全部意图，
  * 并保持一条底线：**演示数据可以假，状态语义不能假**——
- * 未绑定账号就显示未绑定，支付宝没被服务端确认就停在“待服务端确认”。
+ * 未登录就显示未登录，支付宝没被服务端确认就停在“待服务端确认”。
  */
 class PangGuaiDemo(
     private val scope: CoroutineScope,
@@ -673,7 +673,7 @@ class PangGuaiDemo(
             val call = state.call ?: return
             if (state.profile.account.binding != AccountBinding.Bound) {
                 update {
-                    it.withSnackbar(nextSnackbar("需先绑定胖乖账号", SnackbarKind.Warning))
+                    it.withSnackbar(nextSnackbar("请先登录胖乖账号", SnackbarKind.Warning))
                 }
                 return
             }
@@ -818,10 +818,10 @@ class PangGuaiDemo(
                         profile = it.profile.copy(
                             sync = it.profile.sync.copy(
                                 state = SyncState.Error,
-                                message = "需先绑定胖乖账号才能同步",
+                                message = "请先登录胖乖账号，登录后社区同步自动进行",
                             ),
                         ),
-                        snackbar = nextSnackbar("需先绑定胖乖账号", SnackbarKind.Warning),
+                        snackbar = nextSnackbar("请先登录胖乖账号", SnackbarKind.Warning),
                     )
                 }
                 return
@@ -956,7 +956,7 @@ class PangGuaiDemo(
                             ),
                             sync = SyncStatus(state = SyncState.Synced, lastSyncedLabel = "刚刚"),
                         ),
-                    ).withSnackbar(nextSnackbar("已绑定胖乖账号", SnackbarKind.Success))
+                    ).withSnackbar(nextSnackbar("已登录胖乖账号", SnackbarKind.Success))
                 }
             }
         }
@@ -1400,10 +1400,10 @@ private fun String.toCents(): Int {
 }
 
 /**
- * 默认演示状态：**未绑定账号 + 未配置上游**。
+ * 默认演示状态：**未登录 + 未配置上游**。
  *
- * 这是"诚实默认值"：新装用户第一次打开就是这个样子，界面必须给出清晰的绑定引导，
- * 而不是用假数据营造"一切正常"。
+ * 这是"诚实默认值"：新装用户第一次打开就是这个样子，界面给出一次登录入口即可，
+ * 而不是用假数据营造"一切正常"；也不设置"先绑定才能登录"之类的循环前置。
  */
 fun demoInitialState(): PangGuaiUiState = PangGuaiUiState(
     tab = PangGuaiTab.Home,
@@ -1429,7 +1429,7 @@ fun demoInitialState(): PangGuaiUiState = PangGuaiUiState(
             avatarInitial = "胖",
             binding = AccountBinding.Unbound,
         ),
-        sync = SyncStatus(state = SyncState.Idle, message = "绑定胖乖账号后可同步"),
+        sync = SyncStatus(state = SyncState.Idle, message = "登录胖乖账号后社区同步自动进行"),
         appearance = AppearanceState(themeMode = ThemeMode.System, reduceMotion = false),
         upstream = UpstreamConfig(
             configured = false,
@@ -1438,10 +1438,25 @@ fun demoInitialState(): PangGuaiUiState = PangGuaiUiState(
         appVersion = "0.1.0-demo",
     ),
     login = LoginState(
-        blockedReason = "当前构建未配置上游访问，登录会失败；请先在集成环境配置上游网关。",
+        blockedReason = "当前构建未配置上游访问，暂时发不出短信验证码；配置网关后点一次「登录」即可。",
     ),
     scan = ScanState(phase = ScanPhase.Scanning, torchAvailable = true),
 )
+
+/**
+ * 可直接登录的演示状态：上游已配置、未登录、停在登录页。
+ * 用于检查"一次登录即可"的正向路径（按钮可点、无循环前置）。
+ */
+fun demoLoginReadyState(): PangGuaiUiState = demoInitialState().let { base ->
+    base.copy(
+        route = PangGuaiRoute.Login,
+        profile = base.profile.copy(
+            upstream = UpstreamConfig(configured = true, message = "已连接上游网关（演示）"),
+            sync = SyncStatus(state = SyncState.Idle, message = "登录后社区同步自动进行"),
+        ),
+        login = LoginState(),
+    )
+}
 
 /** 已登录 + 上游已配置的演示状态，用于检查"完整可用"路径的排版与状态。 */
 fun demoSignedInState(): PangGuaiUiState = demoInitialState().let { base ->

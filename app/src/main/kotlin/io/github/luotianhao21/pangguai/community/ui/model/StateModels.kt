@@ -155,12 +155,17 @@ data class PaymentHandoff(
 // 我的 / 外观 / 同步
 // ---------------------------------------------------------------------------------------------
 
-/** 胖乖账号绑定状态。未绑定与过期都必须显式区分，避免把“没登录”显示成“同步失败”。 */
+/**
+ * 账号登录状态（以上游胖乖登录为准，与社区同步连接无关）。
+ *
+ * “登录”与“社区同步是否可用”是两件事：社区后端暂时连不上时账号仍是已登录，
+ * 只由 [SyncStatus.enabled]/[SyncStatus.reason] 表达同步受限。
+ */
 enum class AccountBinding(val label: String) {
-    Unbound(label = "未绑定"),
-    Bound(label = "已绑定"),
+    Unbound(label = "未登录"),
+    Bound(label = "已登录"),
     Expired(label = "登录已过期"),
-}
+    }
 
 @Immutable
 data class AccountInfo(
@@ -174,7 +179,7 @@ data class AccountInfo(
  * 上游访问配置状态。
  *
  * 当前构建没有配置上游密钥/网关时，界面必须如实说明“未配置上游访问”，
- * 引导用户绑定账号或等待配置，而不是让列表看起来“在线但没数据”。
+ * 引导用户登录账号或等待配置，而不是让列表看起来“在线但没数据”。
  */
 @Immutable
 data class UpstreamConfig(
@@ -196,7 +201,13 @@ data class SyncStatus(
     val lastSyncedLabel: String? = null,
     val pendingCount: Int = 0,
     val message: String? = null,
-)
+    /** 社区连接是否可用；false 表示已登录但社区同步暂不可用，而不是登录失败。 */
+    val enabled: Boolean = true,
+    /** 同步不可用/受限时给用户看的原因（可恢复）。 */
+    val reason: String? = null,
+    /** 社区交换失败时的完整提示，用于同步卡片的“重试”说明。 */
+    val communityLinkMessage: String? = null,
+    )
 
 enum class ThemeMode(val label: String) {
     System(label = "跟随系统"),
@@ -228,7 +239,7 @@ data class ProfileState(
 )
 
 // ---------------------------------------------------------------------------------------------
-// 账号登录 / 绑定
+    // 账号登录
 // ---------------------------------------------------------------------------------------------
 
 /**

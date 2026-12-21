@@ -21,7 +21,7 @@ import io.github.luotianhao21.pangguai.community.ui.model.UiMessage
  */
 private val previewActions = NoOpPangGuaiActions()
 
-@Preview(name = "主页·未绑定账号", widthDp = 390, heightDp = 844, showBackground = true)
+@Preview(name = "主页·未登录", widthDp = 390, heightDp = 844, showBackground = true)
 @Composable
 private fun PreviewHomeUnbound() {
     PangGuaiApp(state = demoInitialState(), actions = previewActions)
@@ -94,7 +94,7 @@ private fun PreviewCallRunning() {
     PangGuaiApp(state = demoSignedInState(), actions = previewActions)
 }
 
-@Preview(name = "调用页·未绑定拦截", widthDp = 390, heightDp = 844, showBackground = true)
+@Preview(name = "调用页·未登录提示", widthDp = 390, heightDp = 844, showBackground = true)
 @Composable
 private fun PreviewCallBlocked() {
     val base = demoInitialState()
@@ -191,6 +191,13 @@ private fun PreviewSettings() {
         state = demoInitialState().copy(route = PangGuaiRoute.Settings),
         actions = previewActions,
     )
+}
+
+@Preview(name = "登录·一次登录即可", widthDp = 390, heightDp = 844, showBackground = true)
+@Composable
+private fun PreviewLoginReady() {
+    // 上游已配置、未登录：按钮可点，没有任何"先绑定才能登录"的前置。
+    PangGuaiApp(state = demoLoginReadyState(), actions = previewActions)
 }
 
 @Preview(name = "登录·上游未配置", widthDp = 390, heightDp = 844, showBackground = true)

@@ -26,6 +26,7 @@ import io.github.luotianhao21.pangguai.community.data.repository.LibraryReposito
 import io.github.luotianhao21.pangguai.community.data.repository.OrderRepository
 import io.github.luotianhao21.pangguai.community.data.repository.PaymentRepository
 import io.github.luotianhao21.pangguai.community.data.repository.SessionRepository
+import io.github.luotianhao21.pangguai.community.data.repository.SessionCommunityLinker
 import io.github.luotianhao21.pangguai.community.data.repository.UpstreamAuthRepository
 import io.github.luotianhao21.pangguai.community.data.repository.UpstreamTokenVault
 import io.github.luotianhao21.pangguai.community.app.alipay.AlipayBridge
@@ -109,8 +110,8 @@ class AppContainer(context: Context) {
         UpstreamAuthRepository(
             gateway = officialGateway,
             tokenStore = upstreamTokens,
-            vault = upstreamTokenVault,
-            sessionRepository = sessionRepository,
+            identityStore = upstreamTokenVault,
+            linker = SessionCommunityLinker(sessionRepository),
         )
     }
 

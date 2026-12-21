@@ -28,7 +28,54 @@ data class SessionMaterial(
     val deviceKey: String,
     val displayName: String?,
     val maskedPhone: String?,
+    /**
+     * Upstream uid this community session belongs to (non-sensitive id, never a token).
+     * `null` for sessions persisted by builds that did not record it.
+     */
+    val upstreamUid: String? = null,
 )
+
+/**
+ * Wire format of the sealed session: unit-separator (0x1f) delimited fields.
+ *
+ * Field 9 (`upstreamUid`) was added in v0.1.3. Payloads written before that have only 8 fields and
+ * decode with `upstreamUid = null`, which the auth layer treats as "unknown account" and handles
+ * conservatively (see `UpstreamAuthRepository.login`).
+ */
+internal object SessionCodec {
+    private const val SEP = '\u001f'
+    private const val LEGACY_FIELD_COUNT = 8
+
+    fun encode(session: SessionMaterial): String = buildString {
+        append(session.accountKey).append(SEP)
+        append(session.accessToken).append(SEP)
+        append(session.refreshToken).append(SEP)
+        append(session.accessExpiresAtMillis).append(SEP)
+        append(session.refreshExpiresAtMillis).append(SEP)
+        append(session.deviceKey).append(SEP)
+        append(session.displayName.orEmpty()).append(SEP)
+        append(session.maskedPhone.orEmpty()).append(SEP)
+        append(session.upstreamUid.orEmpty())
+    }
+
+    fun decode(raw: String): SessionMaterial? {
+        val parts = raw.split(SEP)
+        if (parts.size < LEGACY_FIELD_COUNT) return null
+        return runCatching {
+            SessionMaterial(
+                accountKey = parts[0],
+                accessToken = parts[1],
+                refreshToken = parts[2],
+                accessExpiresAtMillis = parts[3].toLong(),
+                refreshExpiresAtMillis = parts[4].toLong(),
+                deviceKey = parts[5],
+                displayName = parts[6].ifBlank { null },
+                maskedPhone = parts[7].ifBlank { null },
+                upstreamUid = parts.getOrNull(8)?.ifBlank { null },
+            )
+        }.getOrNull()
+    }
+}
 
 /** Persistence boundary for the session; [InMemorySessionStore] backs unit tests. */
 interface SessionStore {
@@ -72,33 +119,9 @@ class KeystoreSessionStore(
         Unit
     }
 
-    private fun encode(session: SessionMaterial): String = buildString {
-        append(session.accountKey).append('\u001f')
-        append(session.accessToken).append('\u001f')
-        append(session.refreshToken).append('\u001f')
-        append(session.accessExpiresAtMillis).append('\u001f')
-        append(session.refreshExpiresAtMillis).append('\u001f')
-        append(session.deviceKey).append('\u001f')
-        append(session.displayName.orEmpty()).append('\u001f')
-        append(session.maskedPhone.orEmpty())
-    }
+    private fun encode(session: SessionMaterial): String = SessionCodec.encode(session)
 
-    private fun decode(raw: String): SessionMaterial? {
-        val parts = raw.split('\u001f')
-        if (parts.size < 8) return null
-        return runCatching {
-            SessionMaterial(
-                accountKey = parts[0],
-                accessToken = parts[1],
-                refreshToken = parts[2],
-                accessExpiresAtMillis = parts[3].toLong(),
-                refreshExpiresAtMillis = parts[4].toLong(),
-                deviceKey = parts[5],
-                displayName = parts[6].ifBlank { null },
-                maskedPhone = parts[7].ifBlank { null },
-            )
-        }.getOrNull()
-    }
+    private fun decode(raw: String): SessionMaterial? = SessionCodec.decode(raw)
 
     private fun loadOrCreateKey(alias: String): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

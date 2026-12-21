@@ -7,6 +7,7 @@ import io.github.luotianhao21.pangguai.community.ui.model.DialogState
 import io.github.luotianhao21.pangguai.community.ui.model.DeviceKind
 import io.github.luotianhao21.pangguai.community.ui.model.FolderChoice
 import io.github.luotianhao21.pangguai.community.ui.model.HomeCell
+import io.github.luotianhao21.pangguai.community.ui.model.CallPhase
 import io.github.luotianhao21.pangguai.community.ui.model.PangGuaiRoute
 import io.github.luotianhao21.pangguai.community.ui.model.ScanPhase
 import io.github.luotianhao21.pangguai.community.ui.model.UpstreamConfig
@@ -17,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -255,4 +257,57 @@ class UiAuditRound2Test {
     }
 
     private fun Int?.orZero(): Int = this ?: 0
+
+    @Test
+    fun `demo copy offers a single login step with no bind loop`() {
+        val unlogged = demoInitialState()
+        val banned = listOf("登录并绑定", "需绑定", "绑定胖乖", "必须先绑定")
+        val copy = listOfNotNull(
+            unlogged.login.blockedReason,
+            unlogged.profile.sync.message,
+            unlogged.profile.upstream.message,
+            unlogged.profile.account.nickname,
+        )
+        copy.forEach { text ->
+            banned.forEach { word ->
+                assertFalse("演示文案不应出现『$word』：$text", text.contains(word))
+            }
+        }
+
+        // 未登录也能直接打开登录页：没有任何前置闸门
+        demo.actions.openLogin()
+        assertEquals(PangGuaiRoute.Login, demo.state.route)
+
+        // 未登录发起调用：提示是“请先登录”，不是“需绑定”
+        val device = demo.state.home.cells.filterIsInstance<HomeCell.DeviceCell>().first().device
+        demo.actions.openCall(device.id)
+        demo.actions.startCall()
+        assertTrue(demo.state.snackbar!!.text.contains("请先登录"))
+        assertFalse(demo.state.snackbar!!.text.contains("绑定"))
+    }
+
+    @Test
+    fun `one login is enough to reach a usable signed-in state`() {
+        val ready = PangGuaiDemo(scope = scope, initial = demoLoginReadyState())
+        assertNull(ready.state.login.blockedReason)
+
+        ready.actions.updateLoginPhone("13800008021")
+        ready.actions.updateLoginCode("473915")
+        ready.actions.submitLogin()
+
+        val deadline = System.currentTimeMillis() + 3_000
+        while (ready.state.profile.account.binding != AccountBinding.Bound && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50)
+        }
+        assertEquals(AccountBinding.Bound, ready.state.profile.account.binding)
+        assertEquals(PangGuaiRoute.Root, ready.state.route)
+        assertEquals("已登录胖乖账号", ready.state.snackbar!!.text)
+
+        // 登录后即可调用，不再有第二道“绑定”闸门
+        val device = ready.state.home.cells.filterIsInstance<HomeCell.DeviceCell>().first().device
+        ready.actions.openCall(device.id)
+        ready.actions.startCall()
+        assertEquals(CallPhase.Running, ready.state.call!!.phase)
+        assertTrue(ready.state.snackbar!!.text.contains("已提交"))
+    }
 }

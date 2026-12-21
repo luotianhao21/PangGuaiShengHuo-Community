@@ -29,8 +29,8 @@
 
 | 变量 | 用途 | 说明 |
 | --- | --- | --- |
-| `UPSTREAM_APP_SECRET` | 业务接口签名（请求体/参数按上游约定拼接后取摘要） | 与 `PANGGUAI_UPSTREAM_VERSION` 指定的算法版本配套，当前 `1.152.0` |
-| `UPSTREAM_LOCATION_SECRET` | 设备/定位类接口签名 | 同上 |
+| `UPSTREAM_APP_SECRET` | 普通接口 `sign` 签名 | 服务端与客户端都使用 |
+| `UPSTREAM_LOCATION_SECRET` | 风控/下单接口 `orderRiskSign` 签名 | **仅 Android 客户端使用**（Flask 服务端不消费该项） |
 
 **为什么默认是“未配置”**：仓库里放明文密钥等于把密钥发给所有 clone 的人；因此源码 release 的默认行为是留空并在界面如实显示“未配置”，而不是伪造数据或降级成功。
 
@@ -58,7 +58,7 @@ icacls "$env:USERPROFILE\.config\pangguai\upstream\credentials.env" /inheritance
 powershell -NoProfile -ExecutionPolicy Bypass -File .\deploy\scripts\build-release-embedded.ps1
 ```
 
-**服务端**（`/home/Service/Python/PangGuai/shared/pangguai.env`，0600，属主 `pangguai`）：
+**服务端**（`/home/Service/Python/PangGuai/shared/pangguai.env`，0600，属主 `pangguai`）——服务端只做上游会话验证与普通接口签名，**不需要也不消费** `LOCATION_SECRET`（该项只嵌入 Android 包）：
 
 ```ini
 PANGGUAI_UPSTREAM_MODE=official
@@ -67,7 +67,6 @@ PANGGUAI_UPSTREAM_PROFILE_PATH=/user/info
 PANGGUAI_UPSTREAM_VERSION=1.152.0
 PANGGUAI_UPSTREAM_CHANNEL=android_app
 PANGGUAI_UPSTREAM_APP_SECRET=<your-app-secret>
-PANGGUAI_UPSTREAM_LOCATION_SECRET=<your-location-secret>
 ```
 
 改完 `systemctl restart pangguai-community`，再确认 `GET /api/v1/healthz` 为 200；用明显无效的 token 调 `POST /api/v1/auth/exchange`：若返回 `503 upstream_unconfigured` 说明仍未配置，返回 401/4xx 说明配置已生效（不会因此触发短信或订单）。
@@ -80,14 +79,14 @@ PANGGUAI_UPSTREAM_LOCATION_SECRET=<your-location-secret>
 
 ## 版本与可验证身份
 
-- 版本：`0.1.2 (3)`
+- 版本：`0.1.3 (4)`（登录与社区同步解耦）
 - release applicationId：`io.github.luotianhao21.pangguai.community`
 - 测试变体包名：debug 为 `…community.debug`，staging 为 `…community.debugfallback`（两者都使用调试证书，不会冒充正式升级链）
-- Release APK 字节数：`3,255,064`
-- Release APK SHA-256：`f56a42618646381b72b2215310a69262211aa29e0ae502418383c54d8ff8fe2d`
+- Release APK 字节数：`3,271,462`
+- Release APK SHA-256：`c251ff672593fe77f554e821a67f8b3a821d9b4c7b831e6af4e21e96d8a7a6cc`
 - 签名：APK Signature Scheme v2 + v3，RSA 4096；证书 SHA-256：`52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`
-- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.2.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
-- 历史：`v0.1.1 (2)` 已被 `v0.1.2 (3)` 取代（`superseded by v0.1.2`，其公开包不含上游配置）；`v0.1.0 (1)` 为**已撤回、从未公开发布**的草稿（文件夹轻点无响应）。两份历史记录分别见 `deploy/signing/release-v0.1.1.json`、`release-v0.1.0.json`，请勿安装旧包。
+- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.3.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
+- 历史：`v0.1.2 (3)` 已被 `v0.1.3 (4)` 取代（`superseded by v0.1.3`：v0.1.2 仍要求“登录后再绑定”，v0.1.3 去掉了该前置）；`v0.1.1 (2)` 已被 v0.1.2 取代；`v0.1.0 (1)` 为**已撤回、从未公开发布**的草稿（文件夹轻点无响应）。历史记录见 `deploy/signing/release-v0.1.2.json`、`release-v0.1.1.json`、`release-v0.1.0.json`，请勿安装旧包。
 
 ## 本地构建与测试
 
@@ -114,8 +113,9 @@ ruff check pangguai_server tests
 
 ## 已验证与未验证
 
-- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；Android 97 条 JVM 单测；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；无相机 AVD 上启动、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对；真机复验 `v0.1.1` 的文件夹轻点进详情、系统返回回主页、长按编辑仍可用（此前 `v0.1.0` 的文件夹点击无响应已修复）。
-- 未实测：无真实胖乖账号/授权上游配置，未做真实短信登录、设备扫码取号、调用、订单与扣款；无实体设备/实体打印机，未做真实相机对焦、支付宝 App 跳转、免密签约与系统安装确认的人工走查；自有通道 TLS 尚未落地。详见 `qa/report.md`、`audit/ui/round2-report.md`、`audit/code/final-report.md` 和最终验收报告。
+- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；**Android 122 条 JVM 单测全绿**（14 个 suite，按 JUnit XML 回读 `tests=122 failures=0 errors=0 skipped=0`）；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；模拟器冷启动、登录页文案断言（`uiautomator dump`）、无相机降级、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对。
+- **v0.1.3 起登录与社区同步解耦**：用户只需登录一次胖乖账号，社区同步在后台自动进行，同步失败只降级为“同步受限”，不再要求先绑定才能使用；冷启动时即使离线也保持已登录态；退出与切号会正确清理会话与在途请求（切号 epoch 递增，旧的在途登录结果不会落到新身份上）。界面文案已移除“登录并绑定/需绑定/绑定胖乖账号”等阻断性表述。
+- 未实测：**真实短信登录（无 OTP 无法在自动化环境完成）**、真实设备取号、真实订单与扣款、支付宝到账/签约；实体打印机与真实相机；自有通道 TLS 尚未落地；依赖 CVE/SBOM 未评估。上述结论来自**假上游桩与社区端自动化**对状态机与界面文案的验证，不代表真实上游链路已跑通。详见 `ACCEPTANCE-v0.1.3.md`、`qa/report.md`、`audit/`。
 
 ## 目录
 
