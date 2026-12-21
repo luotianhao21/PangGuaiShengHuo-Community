@@ -122,6 +122,18 @@ class FixtureOfficialGateway(
             ),
         )
 
+    override suspend fun waterUnlock(
+        skuId: String,
+        promotions: String,
+        categoryCode: String,
+    ): Outcome<io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockTicket> =
+        Outcome.failure(AppError.InvalidInput("当前为离线夹具，未发送饮水机启动命令"))
+
+    override suspend fun machineReceipt(
+        msgId: String,
+    ): Outcome<io.github.luotianhao21.pangguai.community.domain.device.MachineReceipt> =
+        Outcome.failure(AppError.InvalidInput("当前为离线夹具，没有设备回执"))
+
     override suspend fun orders(page: Int, pageSize: Int): Outcome<OrderPage> {
         if (orders.isEmpty()) seedOrders()
         val from = ((page - 1) * pageSize).coerceAtLeast(0)

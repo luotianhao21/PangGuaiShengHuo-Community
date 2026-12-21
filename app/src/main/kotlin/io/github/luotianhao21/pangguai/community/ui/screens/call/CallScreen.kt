@@ -537,7 +537,7 @@ private fun PaymentCard(
                 text = when (payment.stage) {
                     PaymentStage.AwaitingConfirmation -> "已拉起支付宝或已返回，等待服务端与上游核验后确认。"
                     PaymentStage.Confirmed -> "服务端与上游均已确认该笔订单。"
-                    PaymentStage.Failed -> "上游返回失败，未产生扣款或已退款，可重试。"
+                    PaymentStage.Failed -> "本次未完成交接，设备没有启动；请先核对订单，再决定是否重试。"
                     PaymentStage.Unknown -> "本地没有拿到可靠结果，请稍后刷新或到订单页核对。"
                 },
                 style = MiuixTheme.textStyles.footnote1,

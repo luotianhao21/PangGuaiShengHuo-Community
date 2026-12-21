@@ -4,6 +4,11 @@ import io.github.luotianhao21.pangguai.community.core.util.AppError
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
 import io.github.luotianhao21.pangguai.community.data.remote.official.OfficialConfig
 import io.github.luotianhao21.pangguai.community.data.remote.official.OfficialHttpGateway
+import io.github.luotianhao21.pangguai.community.data.remote.official.TradeItem
+import io.github.luotianhao21.pangguai.community.data.remote.official.TradeRequest
+import io.github.luotianhao21.pangguai.community.domain.payment.PaymentRequest
+import io.github.luotianhao21.pangguai.community.domain.device.MachineReceipt
+import io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockDefaults
 import kotlinx.coroutines.runBlocking
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -72,6 +77,19 @@ class OfficialHttpGatewayTest {
     private fun expectedSign(token: String, path: String, timestampMillis: Long): String {
         val input = "appSecret=$secret&channel=android_app&timestamp=$timestampMillis" +
             "&token=$token&version=$version&$path"
+        return MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    private fun expectedRisk(
+        token: String,
+        path: String,
+        categoryCode: String,
+        timestampMillis: Long,
+    ): String {
+        val input = "appSecret=test-location-secret&categoryCode=$categoryCode&channel=android_app" +
+            "&imei=&lat=&lng=&timestamp=$timestampMillis&token=$token&version=$version&$path"
         return MessageDigest.getInstance("SHA-256")
             .digest(input.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -234,5 +252,157 @@ class OfficialHttpGatewayTest {
         assertIs<Outcome.Failure>(result)
         assertEquals("验证码错误", result.error.message)
         assertEquals(1, recorder.requests.size, "the failing call did reach the gateway")
+    }
+
+    @Test
+    fun `trade create uses official form encoding with token and stringified items`() = runBlocking {
+        val recorder = Recorder(
+            """{"code":0,"msg":"成功","data":{"tradeType":"1","tradeNo":"trade-test-1","orderId":"order-test-1"}}""",
+        )
+        val gateway = gateway(recorder, token = "tok-trade")
+
+        val result = gateway.createTrade(
+            TradeRequest(
+                items = listOf(
+                    TradeItem(
+                        goodsId = "goods-q",
+                        skuId = "sku-q",
+                        amount = "1",
+                        price = "1.00",
+                    ),
+                ),
+                categoryCode = "04",
+            ),
+        )
+
+        assertIs<Outcome.Success<*>>(result)
+        val request = recorder.requests.single()
+        assertEquals("/trade/create", request.url.encodedPath)
+        assertTrue(request.body is FormBody, "official endpoint is @FormUrlEncoded, not JSON")
+        val form = request.form()
+        assertEquals("tok-trade", form["token"])
+        assertEquals("[]", form["promotions"])
+        assertEquals(
+            """[{"goodsId":"goods-q","skuId":"sku-q","amount":"1","soldType":"1","num":"1","price":"1.00"}]""",
+            form["items"],
+        )
+        assertEquals(setOf("token", "promotions", "items"), form.keys)
+        assertEquals("tok-trade", request.header("Authorization"))
+        assertEquals("04", request.header("categoryCode"))
+        val timestamp = request.header("timestamp")!!.toLong()
+        assertEquals(expectedSign("tok-trade", "/trade/create", timestamp), request.header("sign"))
+        assertEquals(timestamp.toString(), request.header("orderRiskTimestamp"))
+        assertEquals(
+            expectedRisk("tok-trade", "/trade/create", "04", timestamp),
+            request.header("orderRiskSign"),
+        )
+    }
+
+    @Test
+    fun `prepay sends required againFlag and preserves the server signed order string for both Alipay masks`() = runBlocking {
+        val parameter = "alipay_sdk=fake-order-info&sign=not-a-real-signature"
+        val recorder = Recorder(
+            """{"code":0,"msg":"成功","data":{"prepayParam":"$parameter","gateway":"","exist":true,"messageId":"m","payTypeList":null,"payNo":null}}""",
+        )
+        val gateway = gateway(recorder, token = "tok-pay")
+
+        for (payType in listOf(13, 15)) {
+            val result = gateway.requestPayment("trade-pay-1", payType)
+            assertIs<Outcome.Success<PaymentRequest.SignedOrderString>>(result)
+            assertEquals("trade-pay-1", result.value.orderNo)
+            assertEquals(parameter, result.value.orderInfo, "the SDK argument must be the unmodified upstream value")
+        }
+
+        assertEquals(2, recorder.requests.size)
+        recorder.requests.forEachIndexed { index, request ->
+            assertEquals("/pay/unify/prePay", request.url.encodedPath)
+            assertTrue(request.body is FormBody)
+            val form = request.form()
+            assertEquals(setOf("orderNo", "payType", "againFlag", "token"), form.keys)
+            assertEquals("trade-pay-1", form["orderNo"])
+            assertEquals((if (index == 0) 13 else 15).toString(), form["payType"])
+            assertEquals("0", form["againFlag"])
+            assertEquals("tok-pay", form["token"])
+        }
+    }
+
+    @Test
+    fun `prepay preserves a bare signed order string and reports upstream rejection`() = runBlocking {
+        val bare = "app_id=fake&biz_content=%7B%7D&sign=not-a-real-signature"
+        val raw = Recorder("""{"code":0,"data":{"prepayParam":"app_id=fake&biz_content=%7B%7D&sign=not-a-real-signature","gateway":""}}""")
+        val signed = gateway(raw, token = "tok-pay").requestPayment("trade-pay-2", 13)
+        assertIs<Outcome.Success<PaymentRequest.SignedOrderString>>(signed)
+        assertEquals(bare, signed.value.orderInfo)
+
+        val rejected = Recorder("""{"code":2011,"msg":"不支持该请求","data":null}""")
+        val failure = gateway(rejected, token = "tok-pay").requestPayment("trade-pay-2", 13)
+        assertIs<Outcome.Failure>(failure)
+        assertTrue(failure.error.message.contains("不支持该请求"))
+    }
+
+    @Test
+    fun `water unlock is a risk signed form with official promotion defaults and no ordinary payType`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"msg":"成功","data":{"msgId":"msg-test-1","orderNo":"unlock-order-1"}}""")
+        val gateway = gateway(recorder, token = "tok-water")
+        val promotions = WaterUnlockDefaults.promotionsJson
+
+        val result = gateway.waterUnlock("sku-water-1", promotions, "04")
+
+        assertIs<Outcome.Success<*>>(result)
+        val request = recorder.requests.single()
+        assertEquals("/goods/water/unlock", request.url.encodedPath)
+        assertTrue(request.body is FormBody)
+        val form = request.form()
+        assertEquals(setOf("skuId", "promotions", "token"), form.keys)
+        assertEquals("sku-water-1", form["skuId"])
+        assertEquals(promotions, form["promotions"])
+        assertEquals("tok-water", form["token"])
+        assertFalse(form.containsKey("payType"), "ordinary Alipay passes an empty payType which the official client omits")
+        assertEquals("04", request.header("categoryCode"))
+        val timestamp = request.header("timestamp")!!.toLong()
+        assertEquals(expectedSign("tok-water", "/goods/water/unlock", timestamp), request.header("sign"))
+        assertEquals(timestamp.toString(), request.header("orderRiskTimestamp"))
+        assertEquals(
+            expectedRisk("tok-water", "/goods/water/unlock", "04", timestamp),
+            request.header("orderRiskSign"),
+        )
+    }
+
+    @Test
+    fun `machine receipt uses form msgId and only OK or code 05 means acknowledged`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"msg":"成功","data":{"msgId":"msg-test-1","orderNo":"unlock-order-1"}}""")
+        val gateway = gateway(recorder, token = "tok-water")
+        assertIs<Outcome.Success<*>>(gateway.waterUnlock("sku-water-1", "[]", "04"))
+        assertIs<Outcome.Success<*>>(gateway.machineReceipt("msg-test-1"))
+
+        val request = recorder.requests.last()
+        assertEquals("/machine/msg/sync", request.url.encodedPath)
+        assertTrue(request.body is FormBody)
+        assertEquals(mapOf("msgId" to "msg-test-1", "token" to "tok-water"), request.form())
+        assertEquals("tok-water", request.header("Authorization"))
+    }
+
+    @Test
+    fun `payment status accepts the documented boolean and numeric one without inventing a closed state`() = runBlocking {
+        val boolTrue = Recorder("""{"code":0,"msg":"成功","data":true}""")
+        val paid = gateway(boolTrue, token = "tok-pay").verifyOrder("trade-pay-1", 13)
+        assertIs<Outcome.Success<*>>(paid)
+        assertTrue((paid.value as io.github.luotianhao21.pangguai.community.domain.payment.AuthoritativeOrder).paid)
+        assertEquals(
+            mapOf("orderNo" to "trade-pay-1", "payType" to "13", "token" to "tok-pay"),
+            boolTrue.requests.single().form(),
+        )
+
+        val numericOne = Recorder("""{"code":0,"msg":"成功","data":1}""")
+        val numeric = gateway(numericOne, token = "tok-pay").verifyOrder("trade-pay-1", 13)
+        assertIs<Outcome.Success<*>>(numeric)
+        assertTrue((numeric.value as io.github.luotianhao21.pangguai.community.domain.payment.AuthoritativeOrder).paid)
+
+        val boolFalse = Recorder("""{"code":0,"msg":"成功","data":false}""")
+        val unpaid = gateway(boolFalse, token = "tok-pay").verifyOrder("trade-pay-1", 13)
+        assertIs<Outcome.Success<*>>(unpaid)
+        val normalized = unpaid.value as io.github.luotianhao21.pangguai.community.domain.payment.AuthoritativeOrder
+        assertFalse(normalized.paid)
+        assertEquals("unpaid", normalized.status)
     }
 }

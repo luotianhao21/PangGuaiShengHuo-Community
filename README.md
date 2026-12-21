@@ -75,18 +75,18 @@ PANGGUAI_UPSTREAM_APP_SECRET=<your-app-secret>
 
 > ⚠️ **公开包的真实暴露面**：APK 可以被 `apktool`/`jadx` 解包，也能用 `strings` 直接从 dex 里读出字符串常量——v0.1.2 的公开包既然内嵌了这两项，**任何下载者都能提取它们**。这是本次发布的**已知且被明确接受**的取舍，不是疏漏；不接受该暴露时应改为服务端代签或申请独立应用凭据。
 
-**支付验收边界：** 已实现普通支付宝支付与已有免密/代扣签约入口的协议适配、官方 SDK 调用桥和“服务端确认才算成功”的状态机，但本次按用户决定**没有发起真实扣款**，也没有真实账号/真机验证支付宝到账、签约或退款。未知状态会保留为待确认/未知，不会写成成功。
+**支付验收边界：** v0.1.8 用授权账号在 AVD 上对齐并跑通了 `trade/create → pay/unify/prePay → PayTask`，正式包实际打开支付宝 SDK 的 H5 收银台，显示商户与 ¥1.00；随后取消（`6001`）。**没有完成真实扣款、到账、签约或退款验证**。服务端 `order/pay_status=true` 是进入已确认及饮水机启动的唯一入口；查询失败、取消、待处理与未知分别展示，SDK `9000` 也不在本地宣布支付成功。确认后的 `goods/water/unlock` 与回执轮询按官方字节码实现，但未在真实已付款账号上验证出水和计费，见 `ACCEPTANCE-v0.1.8.md`。
 
 ## 版本与可验证身份
 
-- 版本：`0.1.7 (8)`（扫码解码修复：按 stride 取样 + 多策略 + 相册两阶段解码）
+- 版本：`0.1.8 (9)`（支付交接修复：官方表单下单、普通支付宝原串交 SDK、服务端确认后才启动饮水机）
 - release applicationId：`io.github.luotianhao21.pangguai.community`
 - 测试变体包名：debug 为 `…community.debug`，staging 为 `…community.debugfallback`（两者都使用调试证书，不会冒充正式升级链）
-- Release APK 字节数：`3,271,453`
-- Release APK SHA-256：`ae137c3c599382fa0ad1de546be2146a1880d5cf7c007b4c5fd583d1d4985498`
+- Release APK 字节数：`3,271,447`
+- Release APK SHA-256：`e83653f9ff64e5a79094161cb0fabdcba141fddbf4cbf30e2944f6ed40085190`
 - 签名：APK Signature Scheme v2 + v3，RSA 4096；证书 SHA-256：`52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`
-- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.7.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
-- 历史：`v0.1.6 (7)` 已被 `v0.1.7 (8)` 取代（`superseded by v0.1.7`：v0.1.6 的登录发码修复仍然有效，但扫码解码未按 stride 取样、只做单次全帧、相册在主线程解码，实拍屏幕二维码解不出）；`v0.1.5` 及更早亦已取代。历史记录见 `deploy/signing/release-v0.1.6.json` 等，请勿安装旧包。
+- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.8.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
+- 历史：`v0.1.7 (8)` 已被 `v0.1.8 (9)` 取代（`superseded by v0.1.8`：旧版扫码解码可用，但 `trade/create` 的编码和项目字段不符、`prePay` 缺必填项且把已签约误当免密，真实点“开始使用”停在“创建订单失败：未登录”或 `2011`，且确认已付后没有饮水机启动动作）；`v0.1.6` 及更早亦已取代。历史记录见 `deploy/signing/release-v0.1.7.json` 等，请勿安装旧包。
 
 ## 本地构建与测试
 
@@ -113,9 +113,9 @@ ruff check pangguai_server tests
 
 ## 已验证与未验证
 
-- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；**Android 161 条 JVM 单测全绿**（19 个 suite，按 JUnit XML 回读 `tests=161 failures=0 errors=0 skipped=0`，XML 归档于 `qa/evidence/test-results-v0.1.7/`；**该 161 条含“真实照片 harness”，在未设置对应环境变量的机器上按设计跳过，跳过不等于通过**）；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；模拟器冷启动、登录页文案断言（`uiautomator dump`）、无相机降级、本地文件夹等运行烟测；真实照片解码（`sha256` 前缀 `d0fcc1…`，`decoded=true`，字段 `SN`，值长度 15；半尺寸 768×1365 变体亦可解）；正式签名包 v2/v3 与哈希核对。
+- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；**Android 177 条 JVM 单测全绿**（20 个 suite，按 JUnit XML 回读 `tests=177 failures=0 errors=0 skipped=0`，XML 归档于 `qa/evidence/test-results-v0.1.8/`；本次设置真实照片环境变量，harness 未跳过，换机未设置时仍按设计跳过，跳过不等于通过）；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；真实照片解码（`sha256` 前缀 `d0fcc1…`，`decoded=true`，字段 `SN`，值长度 15；半尺寸 768×1365 变体亦可解）；正式签名 v0.1.8 包实读版本/证书 v2+v3 与哈希；**经用户逐个提供一次性验证码的授权登录，正式包在 AVD 实走相册识码、真实上游设备详情、`trade/create code=0`、`prePay code=0`、支付宝 SDK H5 收银台显示企鹅共享 ¥1.00、返回取消 `6001` 的失败态**（上游数值来自脱敏诊断构建，最终包重新实测了可见收银台与取消回执）。
 - **v0.1.3 起登录与社区同步解耦**：用户只需登录一次胖乖账号，社区同步在后台自动进行，同步失败只降级为“同步受限”，不再要求先绑定才能使用；冷启动时即使离线也保持已登录态；退出与切号会正确清理会话与在途请求（切号 epoch 递增，旧的在途登录结果不会落到新身份上）。界面文案已移除“登录并绑定/需绑定/绑定胖乖账号”等阻断性表述。
-- 未实测：**真实短信登录（无 OTP 无法在自动化环境完成）**、真实设备取号、真实订单与扣款、支付宝到账/签约；实体打印机与真实相机；自有通道 TLS 尚未落地；依赖 CVE/SBOM 未评估。上述结论来自**假上游桩与社区端自动化**对状态机与界面文案的验证，不代表真实上游链路已跑通。详见 `ACCEPTANCE-v0.1.3.md`、`qa/report.md`、`audit/`。
+- 未实测：**真实扣款、支付宝到账/退款/签约、支付后饮水机实际出水与计费**；查询支付状态真实响应形状与到账窗口仍只有逆向依据（见验收增量）。真实上游支付到取消这一段已跑通，不等同于实付完成。实体打印机与真实相机实时帧未测；自有通道 TLS 尚未落地；依赖 CVE/SBOM 未评估。旧版历史见 `ACCEPTANCE-v0.1.3.md`、`qa/report.md`、`audit/`；本次详见 `ACCEPTANCE-v0.1.8.md`。
 
 ## 目录
 

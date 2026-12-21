@@ -30,7 +30,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '0.1.7',
+    [string]$Version = '0.1.8',
     [string]$UpstreamDir = (Join-Path $env:USERPROFILE '.config\pangguai\upstream'),
     [switch]$SkipClean
 )

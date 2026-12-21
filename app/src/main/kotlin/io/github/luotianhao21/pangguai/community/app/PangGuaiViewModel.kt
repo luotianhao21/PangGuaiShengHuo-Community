@@ -19,6 +19,10 @@ import io.github.luotianhao21.pangguai.community.domain.device.DeviceType
 import io.github.luotianhao21.pangguai.community.domain.home.HomeLayout
 import io.github.luotianhao21.pangguai.community.domain.home.Placement
 import io.github.luotianhao21.pangguai.community.domain.payment.PaymentRequest
+import io.github.luotianhao21.pangguai.community.domain.payment.AlipayFollowUp
+import io.github.luotianhao21.pangguai.community.domain.payment.PaymentHandoffPolicy
+import io.github.luotianhao21.pangguai.community.domain.payment.VerifiedOrderAction
+import io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockDefaults
 import io.github.luotianhao21.pangguai.community.domain.home.HistoryEntry as DomainHistoryEntry
 import io.github.luotianhao21.pangguai.community.domain.qr.QrPayload
 import io.github.luotianhao21.pangguai.community.domain.qr.QrPayloadParser
@@ -48,6 +52,7 @@ import io.github.luotianhao21.pangguai.community.ui.model.PangGuaiRoute
 import io.github.luotianhao21.pangguai.community.ui.model.PangGuaiTab
 import io.github.luotianhao21.pangguai.community.ui.model.PangGuaiUiState
 import io.github.luotianhao21.pangguai.community.ui.model.PaymentHandoff
+import io.github.luotianhao21.pangguai.community.ui.model.ScanResultGate
 import io.github.luotianhao21.pangguai.community.ui.model.PaymentStage
 import io.github.luotianhao21.pangguai.community.ui.model.ProfileState
 import io.github.luotianhao21.pangguai.community.ui.model.ScanPhase
@@ -124,6 +129,8 @@ class PangGuaiViewModel(
     /** Increments on every send so a stale cooldown timer cannot clear a newer countdown. */
     private var cooldownGeneration: Int = 0
     private val pollDelayMillis = 1_500L
+    /** One water-start command per paid order, even if a retry and a poll learn "paid" together. */
+    private val waterStartInFlight = mutableSetOf<String>()
 
     init {
         observeUpstreamAuth()
@@ -768,13 +775,17 @@ class PangGuaiViewModel(
     }
 
     override fun retryScan() = _state.update {
-        it.copy(scan = it.scan.copy(phase = ScanPhase.Scanning, error = null, recognition = null))
+        it.copy(scan = it.scan.copy(phase = ScanPhase.Scanning, error = null, recognition = null, albumBusy = false))
     }
 
     override fun reportCameraUnavailable(reason: String) = _state.update {
+        val scan = it.scan
+        val albumFailed = scan.phase == ScanPhase.Analyzing && scan.albumBusy
         it.copy(
-            scan = it.scan.copy(
-                phase = if (it.scan.phase == ScanPhase.Scanning) ScanPhase.PermissionDenied else it.scan.phase,
+            scan = scan.copy(
+                phase = ScanResultGate.phaseAfterUnavailable(scan.phase, scan.albumBusy),
+                albumBusy = false,
+                error = if (albumFailed) UiMessage(reason) else scan.error,
                 cameraUnavailableReason = reason,
                 hint = "相机不可用，可从相册选择二维码图片",
             ),
@@ -802,7 +813,11 @@ class PangGuaiViewModel(
 
     /** Called by the camera / album surface after a successful decode. */
     fun onQrDecoded(raw: String) {
-        if (_state.value.scan.phase == ScanPhase.Analyzing) return
+        val scan = _state.value.scan
+        // A live camera may submit several frames while one is resolving; the album picker,
+        // however, deliberately sets Analyzing and keeps albumBusy=true until its result arrives.
+        // Dropping that single result leaves the UI on "读取中…" forever.
+        if (!ScanResultGate.accepts(scan.phase, scan.albumBusy)) return
         _state.update { it.copy(scan = it.scan.copy(phase = ScanPhase.Analyzing, albumBusy = false, error = null)) }
         viewModelScope.launch {
             val payload = QrPayloadParser.parse(raw)
@@ -977,7 +992,14 @@ class PangGuaiViewModel(
             val trade = when (
                 val result = container.officialGateway.createTrade(
                     TradeRequest(
-                        items = listOf(TradeItem(goodsId = goodsId, skuId = sku.id)),
+                        items = listOf(
+                            TradeItem(
+                                goodsId = goodsId,
+                                skuId = sku.id,
+                                amount = sku.amount.toString(),
+                                price = sku.rawPrice,
+                            ),
+                        ),
                         categoryCode = scannedCategoryCode ?: categoryCodeOf(call.device.kind),
                     ),
                 )
@@ -989,8 +1011,10 @@ class PangGuaiViewModel(
                 is Outcome.Success -> result.value
             }
             updateCallPhase(CallPhase.Ready)
-            val signed = (container.officialGateway.agreementSigned() as? Outcome.Success)?.value == true
-            val payType = if (signed) PayChannel.ALIPAY_NO_PASSWORD else PayChannel.ALIPAY
+            // payType is the selected server payment-channel method. Having an Alipay withholding
+            // agreement does not turn the ordinary channel (13) into the dedicated no-password
+            // channel (15); both hand the server's prepayParam to PayTask.
+            val payType = PayChannel.ALIPAY
             val request = when (
                 val result = container.officialGateway.requestPayment(trade.tradeNo, payType)
             ) {
@@ -1045,16 +1069,42 @@ class PangGuaiViewModel(
     private suspend fun runAlipay(orderNo: String, payType: Int, orderInfo: String) {
         setHandoff(orderNo, PaymentStage.AwaitingConfirmation, "已拉起支付宝，等待返回结果")
         when (val result = container.alipayBridge.pay(orderInfo)) {
-            is Outcome.Failure -> handoffFailure("支付宝调用失败：" + result.error.message, canRetry = true)
-            is Outcome.Success -> {
-                val sdk = result.value
-                // resultStatus is a client hint only: 9000 does not mean the server saw money.
+            is Outcome.Failure -> {
                 setHandoff(
                     orderNo,
-                    PaymentStage.AwaitingConfirmation,
-                    "支付宝返回 resultStatus=" + sdk.resultStatus.orEmpty() + "，正在向服务端确认",
+                    PaymentStage.Unknown,
+                    "支付宝交接异常：" + result.error.message + "。请先核对订单，勿重复付款",
                 )
                 pollPayment(orderNo, payType)
+            }
+            is Outcome.Success -> {
+                val sdk = result.value
+                val code = sdk.resultStatus.orEmpty()
+                // resultStatus is a client hint only: 9000 does not mean the server saw money.
+                when (PaymentHandoffPolicy.afterSdkResult(sdk.resultStatus)) {
+                    AlipayFollowUp.VerifyWithServer -> {
+                        setHandoff(orderNo, PaymentStage.AwaitingConfirmation, "支付宝已返回处理结果，正在向服务端确认")
+                        pollPayment(orderNo, payType)
+                    }
+                    AlipayFollowUp.Cancelled -> setHandoff(
+                        orderNo,
+                        PaymentStage.Failed,
+                        "已取消支付宝付款（resultStatus=$code），未发起设备启动",
+                    )
+                    AlipayFollowUp.Rejected -> setHandoff(
+                        orderNo,
+                        PaymentStage.Failed,
+                        "支付宝未完成付款（resultStatus=$code），未发起设备启动",
+                    )
+                    AlipayFollowUp.Uncertain -> {
+                        setHandoff(
+                            orderNo,
+                            PaymentStage.Unknown,
+                            "支付宝回执不确定（resultStatus=${code.ifBlank { "缺失" }}），正在向服务端核对",
+                        )
+                        pollPayment(orderNo, payType)
+                    }
+                }
             }
         }
     }
@@ -1071,22 +1121,115 @@ class PangGuaiViewModel(
                     }
                 }
                 is Outcome.Success -> {
-                    val order = result.value
-                    if (order.paid) {
-                        setHandoff(orderNo, PaymentStage.Confirmed, "服务端已确认支付（" + order.status + "）")
-                        refreshOrders()
-                        return
-                    }
-                    val closed = order.status.contains("closed", true) || order.status.contains("refund", true)
-                    if (closed) {
-                        setHandoff(orderNo, PaymentStage.Failed, "订单状态：" + order.status)
+                    if (PaymentHandoffPolicy.afterVerifiedOrder(result.value.paid) == VerifiedOrderAction.ConfirmPaidAndStartDevice) {
+                        onAuthoritativePaid(orderNo)
                         return
                     }
                 }
             }
-            delay(pollDelayMillis * (attempt + 1))
+            if (attempt < attempts - 1) delay(pollDelayMillis * (attempt + 1))
         }
         setHandoff(orderNo, PaymentStage.Unknown, "服务端暂未确认支付，请稍后在订单页查看")
+    }
+
+    /** `paid=true` from `order/pay_status` is the sole entry to order confirmation and water start. */
+    private suspend fun onAuthoritativePaid(orderNo: String) {
+        setHandoff(orderNo, PaymentStage.Confirmed, "服务端返回已支付，正在确认设备启动")
+        refreshOrders()
+        startWaterAfterConfirmed(orderNo)
+    }
+
+    /**
+     * Only called after `order/pay_status` said paid. The SDK result, including 9000, never
+     * reaches this method on its own. A receipt acknowledgement means the command was accepted,
+     * not that water has started flowing; the UI wording keeps that distinction.
+     */
+    private suspend fun startWaterAfterConfirmed(orderNo: String) {
+        val call = _state.value.call ?: return
+        if (call.device.kind != DeviceKind.Water) return
+        if (!waterStartInFlight.add(orderNo)) return
+        try {
+            val sku = selectedSku ?: run {
+                waterStartIssue(orderNo, "缺少当前饮水项目")
+                return
+            }
+            updateCallPhase(CallPhase.Starting)
+            val unlock = when (
+                val result = container.officialGateway.waterUnlock(
+                    skuId = sku.id,
+                    promotions = WaterUnlockDefaults.promotionsJson,
+                    categoryCode = scannedCategoryCode ?: "04",
+                )
+            ) {
+                is Outcome.Failure -> {
+                    waterStartIssue(orderNo, result.error.message)
+                    return
+                }
+                is Outcome.Success -> result.value
+            }
+            var acknowledged = false
+            for (attempt in 0 until WATER_ACK_ATTEMPTS) {
+                when (val receipt = container.officialGateway.machineReceipt(unlock.msgId)) {
+                    is Outcome.Failure -> {
+                        waterStartIssue(orderNo, "查询设备回执失败：" + receipt.error.message)
+                        return
+                    }
+                    is Outcome.Success -> if (receipt.value.acknowledged) {
+                        acknowledged = true
+                        break
+                    }
+                }
+                if (attempt < WATER_ACK_ATTEMPTS - 1) delay(WATER_ACK_INTERVAL_MS)
+            }
+            if (!acknowledged) {
+                waterStartIssue(orderNo, "设备未在 15 秒内确认启动，请到设备旁核对，勿重复付款")
+                return
+            }
+            _state.update { current ->
+                val active = current.call ?: return@update current
+                current.copy(
+                    call = active.copy(
+                        phase = CallPhase.Running,
+                        device = active.device.copy(status = active.device.status.copy(state = DeviceRunState.InUse)),
+                        error = null,
+                        refreshing = false,
+                        payment = active.payment?.copy(
+                            stage = PaymentStage.Confirmed,
+                            detail = "服务端已确认支付；饮水机已响应启动，请留意实际出水与用量。",
+                            canRetry = false,
+                        ),
+                    ),
+                )
+            }
+            snack("饮水机已响应启动，请留意实际出水与用量", SnackbarKind.Success)
+        } finally {
+            waterStartInFlight.remove(orderNo)
+        }
+    }
+
+    private fun waterStartIssue(orderNo: String, detail: String) {
+        _state.update { current ->
+            val active = current.call ?: return@update current
+            current.copy(
+                call = active.copy(
+                    phase = CallPhase.Error,
+                    error = UiMessage("饮水机启动未确认：$detail"),
+                    refreshing = false,
+                    payment = active.payment?.copy(
+                        orderNo = orderNo,
+                        stage = PaymentStage.Confirmed,
+                        detail = "支付已确认；饮水机启动未确认：$detail。请核对现场设备与订单，勿重复付款。",
+                        canRetry = false,
+                    ),
+                ),
+            )
+        }
+        snack("饮水机启动未确认：$detail", SnackbarKind.Warning)
+    }
+
+    private companion object {
+        const val WATER_ACK_ATTEMPTS = 16
+        const val WATER_ACK_INTERVAL_MS = 1_000L
     }
 
     private fun handoffFailure(detail: String, canRetry: Boolean) {
@@ -1137,18 +1280,32 @@ class PangGuaiViewModel(
         viewModelScope.launch {
             when (val result = container.officialGateway.verifyOrder(orderNo, PayChannel.ALIPAY)) {
                 is Outcome.Failure -> _state.update {
-                    it.copy(call = it.call?.copy(payment = payment.copy(stage = PaymentStage.Failed, detail = result.error.message, canRetry = true)))
-                }
-                is Outcome.Success -> _state.update {
                     it.copy(
                         call = it.call?.copy(
                             payment = payment.copy(
-                                stage = if (result.value.paid) PaymentStage.Confirmed else PaymentStage.AwaitingConfirmation,
-                                detail = result.value.status,
-                                canRetry = !result.value.paid,
+                                stage = PaymentStage.Unknown,
+                                detail = "查询支付结果失败：" + result.error.message + "。请先核对订单，勿重复付款",
+                                canRetry = true,
                             ),
                         ),
                     )
+                }
+                is Outcome.Success -> if (
+                    PaymentHandoffPolicy.afterVerifiedOrder(result.value.paid) == VerifiedOrderAction.ConfirmPaidAndStartDevice
+                ) {
+                    onAuthoritativePaid(orderNo)
+                } else {
+                    _state.update {
+                        it.copy(
+                            call = it.call?.copy(
+                                payment = payment.copy(
+                                    stage = PaymentStage.AwaitingConfirmation,
+                                    detail = "服务端暂未确认支付，可稍后重试核对；勿重复付款",
+                                    canRetry = true,
+                                ),
+                            ),
+                        )
+                    }
                 }
             }
         }

@@ -160,15 +160,18 @@ app/      AppContainer（手写 DI）+ Application + 后台同步 Service
   `FakeAlipayBridge`。
 - Activity 只经 `AndroidHost`（MainActivity attach/detach，WeakReference）提供，ViewModel 不持
   Activity；`OpenAuthTask`/安装器/外部浏览器都从这里发起。
-- 链路：`trade/create`（JSON body：`items[]`/`promotions[]`，风控头 `imei/categoryCode/lat/lng`
-  参与 `orderRiskSign`）→ `tradeNo` 即 `orderNo` → `pay/unify/prePay(orderNo, payType)`：
-  已签约走 `15`（免密），否则 `13`。
-  - `prepayParam` 以 `alipay_sdk=` 或裸串 → `PayTask.payV2`；
-  - `http…` → 外部浏览器打开后进入确认轮询；
-  - `AgreementAuth` → `OpenAuthTask(Deduct)` 签约后再拉起支付；
-  - 空/`exist=false` → 显示具体不可用原因。
-- **`resultStatus=9000` 不等于已支付**：随后轮询 `order/pay_status`（最多 8 次，退避 1.5s×n），
-  只有服务端返回已支付才进入“已确认”，超时记“未知”，不会伪造成成功。
+- v0.1.8 链路：`trade/create` 是官方 `@FormUrlEncoded`，token 随表单提交；`items` 是六字段全字符串
+  `OrderPreviewQuest` 数组的 JSON 字符串，`promotions="[]"`；`imei/categoryCode/lat/lng` 与
+  `orderRiskSign/orderRiskTimestamp` 共同加签。响应 `tradeNo` 即后续 `orderNo`。
+- `pay/unify/prePay` 必发 `orderNo/payType/againFlag=0`；本客户端选择普通支付宝渠道 `13`，
+  `alipay/isSign=true` 只表示已有代扣协议，不把普通渠道改成 `15`。`prepayParam` 是服务端签发原串：
+  官方 `AliPay` 或 `alipay_sdk=` 以及实际遇到的裸订单串都原样交给 `PayTask.payV2`；显式 `http…`
+  才走浏览器；独立签约才用 `OpenAuthTask(Deduct)` 和 `alipay/signUrl` 的 query，绝不把支付串当签约参数。
+- **`resultStatus=9000` 不等于已支付**：`PaymentHandoffPolicy` 将 `6001` 取消、`4000/4001/5000`
+  明确未完成、其余不确定分别映射；只有 `order/pay_status` 权威布尔 `true` 才进入“已确认”，
+  查询失败/超时记“未知”，不会伪造成成功。首次确认与重试共用 `onAuthoritativePaid`。
+- 确认已付后才进入饮水机启动：`goods/water/unlock(skuId,promotions)` 带订单风控签名；随后有界轮询
+  `machine/msg/sync(msgId)`，仅 `state=OK`（忽略大小写）或 `code=05` 算命令被接受，界面不把回执当作出水。
 - 签约入口：`requestAgreementSign()` 走 `alipay/isSign` → `alipay/signUrl`，取 URL query 作
   `sign_params` → `OpenAuthTask(Deduct)`；缺密钥时直接给出未配置原因。
 
@@ -185,8 +188,9 @@ app/      AppContainer（手写 DI）+ Application + 后台同步 Service
 
 ### 仍未实测
 
-真实上游密钥下的登录/下单/支付（无凭据）、真机支付宝 App 交互与签约、真机安装确认、相机实拍；
-`trade/create` 的 JSON 字段形状依据逆向文档（`items`/`promotions`），具体附加字段未验证。
+授权账号已在 AVD 实走真实上游登录、设备详情、`trade/create` 与 `prePay`，SDK 打开显示商户与金额的
+H5 收银台后取消；**未付款，未真实验证到账/退款、签约、饮水机 unlock/出水或独立支付宝 App 拉起**。
+`order/pay_status` 真实形状按官方逆向为布尔并兼容数值 `1`，到账窗口未实测；详见 `ACCEPTANCE-v0.1.8.md`。
 
 ## 12. 代码审计 NO-GO 整改（第三轮）
 

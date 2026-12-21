@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.ScanResultGateTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-21T11:14:18.792Z" hostname="BAQIAN-PC" time="0.002">
+  <properties/>
+  <testcase name="failed album decode leaves Analyzing instead of remaining busy forever" classname="io.github.luotianhao21.pangguai.community.ScanResultGateTest" time="0.001"/>
+  <testcase name="first live frame is accepted outside Analyzing" classname="io.github.luotianhao21.pangguai.community.ScanResultGateTest" time="0.001"/>
+  <testcase name="album result is accepted even though picker set phase to Analyzing" classname="io.github.luotianhao21.pangguai.community.ScanResultGateTest" time="0.0"/>
+  <testcase name="subsequent camera frames are dropped while a result is being resolved" classname="io.github.luotianhao21.pangguai.community.ScanResultGateTest" time="0.0"/>
+  <testcase name="camera init failure keeps its permission denied presentation" classname="io.github.luotianhao21.pangguai.community.ScanResultGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

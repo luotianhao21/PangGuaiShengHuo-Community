@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-21T11:14:17.314Z" hostname="BAQIAN-PC" time="0.207">
+  <properties/>
+  <testcase name="blank captcha parameter is rejected locally" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.035"/>
+  <testcase name="double tap does not start two requests" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.004"/>
+  <testcase name="send failure keeps the upstream error and can be retried" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.004"/>
+  <testcase name="completing the captcha verifies first and then sends once" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.002"/>
+  <testcase name="precheck false sends the code immediately" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.002"/>
+  <testcase name="precheck true asks for a captcha and sends nothing yet" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.003"/>
+  <testcase name="network failure in precheck surfaces the upstream message and sends nothing" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.003"/>
+  <testcase name="verify network failure does not send the code" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.002"/>
+  <testcase name="captcha parameter is never written to the log" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.144"/>
+  <testcase name="rejected captcha never sends the code" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.003"/>
+  <testcase name="invalid phone is rejected before any network call" classname="io.github.luotianhao21.pangguai.community.LoginSmsCoordinationTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -91,6 +91,7 @@ sealed interface PaymentResult {
 data class AuthoritativeOrder(
     val orderNo: String,
     val paid: Boolean,
+    /** Internal normalized placeholder from Boolean `order/pay_status`; never present it as raw upstream text. */
     val status: String,
     val amount: Money? = null,
     val tradeNo: String? = null,

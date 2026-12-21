@@ -6,6 +6,8 @@ import io.github.luotianhao21.pangguai.community.core.util.Outcome
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceDetail
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceState
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceType
+import io.github.luotianhao21.pangguai.community.domain.device.MachineReceipt
+import io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockTicket
 import io.github.luotianhao21.pangguai.community.domain.order.OrderPage
 import io.github.luotianhao21.pangguai.community.domain.payment.AuthoritativeOrder
 import io.github.luotianhao21.pangguai.community.domain.payment.PaymentRequest
@@ -173,13 +175,20 @@ data class ServiceSku(
     val name: String,
     val price: Money? = null,
     val minutes: Int? = null,
+    /** Raw `Sku.amount` used by the official order-preview item. */
+    val amount: Int = 1,
+    /** Raw price string as returned by upstream; order creation is not a re-formatting point. */
+    val rawPrice: String = "",
 )
 
 /** One line item of a `trade/create` request. */
 data class TradeItem(
     val goodsId: String,
     val skuId: String,
-    val quantity: Int = 1,
+    val amount: String = "1",
+    val soldType: String = "1",
+    val quantity: String = "1",
+    val price: String = "",
 )
 
 /**
@@ -250,6 +259,16 @@ interface OfficialGateway : io.github.luotianhao21.pangguai.community.data.repos
 
     /** Authoritative confirmation via `order/pay_status`. */
     suspend fun verifyOrder(orderNo: String, payType: Int): Outcome<AuthoritativeOrder>
+
+    /** Starts a water session after authoritative payment confirmation, never before it. */
+    suspend fun waterUnlock(
+        skuId: String,
+        promotions: String,
+        categoryCode: String,
+    ): Outcome<WaterUnlockTicket>
+
+    /** `machine/msg/sync` — one command-receipt poll for [WaterUnlockTicket.msgId]. */
+    suspend fun machineReceipt(msgId: String): Outcome<MachineReceipt>
 
     /** `order/list` (page based). */
     suspend fun orders(page: Int, pageSize: Int): Outcome<OrderPage>

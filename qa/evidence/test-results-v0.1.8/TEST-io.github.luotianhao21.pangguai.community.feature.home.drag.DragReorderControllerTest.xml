@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-21T11:14:19.288Z" hostname="BAQIAN-PC" time="0.006">
+  <properties/>
+  <testcase name="three column geometry maps pointer to index" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="long press without movement releases as edit" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.003"/>
+  <testcase name="moveItem reorders immutably" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="insert index clamps to end of list without dragged item" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="index at accounts for leading padding" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="cancel produces no drop" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.001"/>
+  <testcase name="movement beyond threshold becomes drag and drops at target" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="folder dragged onto folder stays a reorder because nesting is single level" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.001"/>
+  <testcase name="device dropped on folder enters that folder" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <testcase name="auto scroll accelerates towards the nearest edge only" classname="io.github.luotianhao21.pangguai.community.feature.home.drag.DragReorderControllerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

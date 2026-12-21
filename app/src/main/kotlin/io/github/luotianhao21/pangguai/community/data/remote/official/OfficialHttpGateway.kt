@@ -10,6 +10,8 @@ import io.github.luotianhao21.pangguai.community.domain.device.DeviceDetail
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceIdentity
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceSnapshot
 import io.github.luotianhao21.pangguai.community.domain.device.DeviceState
+import io.github.luotianhao21.pangguai.community.domain.device.MachineReceipt
+import io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockTicket
 import io.github.luotianhao21.pangguai.community.domain.order.Order
 import io.github.luotianhao21.pangguai.community.domain.order.OrderPage
 import io.github.luotianhao21.pangguai.community.domain.order.OrderStatus
@@ -178,6 +180,8 @@ class OfficialHttpGateway(
                     name = obj.string("skuName", "name").orEmpty().ifBlank { "服务 $id" },
                     price = obj.string("price", "salePrice")?.let(Money::parseYuan),
                     minutes = obj.int("minutes", "markMinutes"),
+                    amount = obj.int("amount") ?: 1,
+                    rawPrice = obj.string("price")?.trim().orEmpty(),
                 )
             }
         } ?: Outcome.failure(OfficialErrors.NOT_CONFIGURED)
@@ -186,23 +190,26 @@ class OfficialHttpGateway(
         if (request.items.isEmpty()) {
             return Outcome.failure(AppError.InvalidInput("没有可下单的项目"))
         }
+        // Official OrderPayPreviewVm.createOrder sends form fields whose values are Gson strings.
+        // Field order mirrors OrderPreviewQuest: goodsId, skuId, amount, soldType, num, price.
         val itemsJson = request.items.joinToString(prefix = "[", postfix = "]") { item ->
-            """{"goodsId":"${item.goodsId.escapeJson()}","skuId":"${item.skuId.escapeJson()}","num":${item.quantity}}"""
+            """{"goodsId":"${item.goodsId.escapeJson()}","skuId":"${item.skuId.escapeJson()}","amount":"${item.amount.escapeJson()}","soldType":"${item.soldType.escapeJson()}","num":"${item.quantity.escapeJson()}","price":"${item.price.escapeJson()}"}"""
         }
-        return callJson(
+        return call(
             path = "trade/create",
+            fields = linkedMapOf(
+                "promotions" to "[]",
+                "items" to itemsJson,
+            ),
             riskValues = buildMap {
                 put("categoryCode", request.categoryCode)
                 request.imei?.let { put("imei", it) }
                 request.latitude?.let { put("lat", it) }
                 request.longitude?.let { put("lng", it) }
             },
-            buildBody = { token ->
-                """{"token":"${token.escapeJson()}","promotions":[],"items":$itemsJson}"""
-            },
         ) { data ->
-            val obj = data.asObject() ?: return@callJson null
-            val tradeNo = obj.string("tradeNo", "orderNo") ?: return@callJson null
+            val obj = data.asObject() ?: return@call null
+            val tradeNo = obj.string("tradeNo", "orderNo") ?: return@call null
             CreatedTrade(
                 orderId = obj.string("orderId"),
                 tradeNo = tradeNo,
@@ -256,19 +263,26 @@ class OfficialHttpGateway(
 
     override suspend fun requestPayment(orderNo: String, payType: Int): Outcome<PaymentRequest> = call(
         path = "pay/unify/prePay",
-        fields = mapOf("orderNo" to orderNo, "payType" to payType.toString()),
+        fields = mapOf(
+            "orderNo" to orderNo,
+            "payType" to payType.toString(),
+            "againFlag" to "0",
+        ),
     ) { data ->
         val obj = data.asObject()
         val prepayParam = obj?.string("prepayParam", "prepay_param") ?: data.asString()
         val gateway = obj?.string("gateway")
-        toPaymentRequest(orderNo, payType, prepayParam, gateway)
+        toPaymentRequest(orderNo, prepayParam, gateway)
     } ?: Outcome.failure(OfficialErrors.NOT_CONFIGURED)
 
     override suspend fun verifyOrder(orderNo: String, payType: Int): Outcome<AuthoritativeOrder> {
         val outcome = call(
             path = "order/pay_status",
             fields = mapOf("orderNo" to orderNo, "payType" to payType.toString()),
-        ) { data -> data.asBoolean() ?: false } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+        ) { data ->
+            // Retrofit declares ApiResponse<Boolean>; tolerate the common numeric 1 encoding too.
+            data.asBoolean() ?: ((data as? JsonPrimitive)?.content?.toIntOrNull() == 1)
+        } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
         return when (outcome) {
             is Outcome.Failure -> outcome
             is Outcome.Success -> Outcome.success(
@@ -281,6 +295,31 @@ class OfficialHttpGateway(
             )
         }
     }
+
+    override suspend fun waterUnlock(
+        skuId: String,
+        promotions: String,
+        categoryCode: String,
+    ): Outcome<WaterUnlockTicket> = call(
+        path = "goods/water/unlock",
+        fields = linkedMapOf(
+            "skuId" to skuId,
+            "promotions" to promotions,
+        ),
+        riskValues = mapOf("categoryCode" to categoryCode),
+    ) { data ->
+        val obj = data.asObject() ?: return@call null
+        val msgId = obj.string("msgId") ?: return@call null
+        WaterUnlockTicket(msgId = msgId, orderNo = obj.string("orderNo"))
+    } ?: Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+
+    override suspend fun machineReceipt(msgId: String): Outcome<MachineReceipt> = call(
+        path = "machine/msg/sync",
+        fields = mapOf("msgId" to msgId),
+    ) { data ->
+        val obj = data.asObject()
+        MachineReceipt(state = obj?.string("state"), code = obj?.string("code"))
+    } ?: Outcome.failure(OfficialErrors.NOT_CONFIGURED)
 
     override suspend fun orders(page: Int, pageSize: Int): Outcome<OrderPage> = call(
         path = "order/list",
@@ -447,22 +486,18 @@ class OfficialHttpGateway(
 
     private fun toPaymentRequest(
         orderNo: String,
-        payType: Int,
         prepayParam: String?,
         gateway: String?,
     ): PaymentRequest {
         val param = prepayParam?.trim().orEmpty()
         return when {
             param.isEmpty() -> PaymentRequest.Unavailable(orderNo, UnavailableReason.GATEWAY_DOWN, "上游未返回支付串")
+            gateway.equals("AliPay", ignoreCase = true) || param.startsWith("alipay_sdk=") ->
+                PaymentRequest.SignedOrderString(orderNo, param)
             param.startsWith("http", ignoreCase = true) -> PaymentRequest.Redirect(orderNo, param)
-            payType == PayChannel.ALIPAY_NO_PASSWORD -> PaymentRequest.AgreementAuth(
-                orderNo = orderNo,
-                agreementNo = gateway.orEmpty(),
-                params = mapOf("orderInfo" to param.removePrefix("alipay_sdk=")),
-            )
             else -> PaymentRequest.SignedOrderString(
                 orderNo = orderNo,
-                orderInfo = param.removePrefix("alipay_sdk="),
+                orderInfo = param,
             )
         }
     }

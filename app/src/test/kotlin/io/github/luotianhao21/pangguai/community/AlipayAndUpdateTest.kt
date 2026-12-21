@@ -7,6 +7,11 @@ import io.github.luotianhao21.pangguai.community.app.alipay.FakeAlipayBridge
 import io.github.luotianhao21.pangguai.community.core.util.AppError
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
 import io.github.luotianhao21.pangguai.community.data.update.UpdateVerifier
+import io.github.luotianhao21.pangguai.community.domain.payment.AlipayFollowUp
+import io.github.luotianhao21.pangguai.community.domain.payment.PaymentHandoffPolicy
+import io.github.luotianhao21.pangguai.community.domain.payment.VerifiedOrderAction
+import io.github.luotianhao21.pangguai.community.domain.device.MachineReceipt
+import io.github.luotianhao21.pangguai.community.domain.device.WaterUnlockDefaults
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +53,54 @@ class AlipayAndUpdateTest {
         assertTrue(AlipaySignResult(OpenAuthTask.OK, null, null).succeeded)
         assertTrue(!AlipaySignResult(OpenAuthTask.SYS_ERR, null, "系统错误").succeeded)
         assertTrue(!AlipaySignResult(OpenAuthTask.NOT_INSTALLED, null, null).succeeded)
+    }
+
+    @Test
+    fun `sdk success hint still requires authoritative server verification`() {
+        assertEquals(AlipayFollowUp.VerifyWithServer, PaymentHandoffPolicy.afterSdkResult("9000"))
+        assertEquals(AlipayFollowUp.VerifyWithServer, PaymentHandoffPolicy.afterSdkResult(" 9000 "))
+        assertEquals(
+            VerifiedOrderAction.ConfirmPaidAndStartDevice,
+            PaymentHandoffPolicy.afterVerifiedOrder(paid = true),
+        )
+        assertEquals(
+            VerifiedOrderAction.AwaitFurtherConfirmation,
+            PaymentHandoffPolicy.afterVerifiedOrder(paid = false),
+        )
+    }
+
+    @Test
+    fun `explicit cancellation and rejection are not reported as confirmed or pending`() {
+        assertEquals(AlipayFollowUp.Cancelled, PaymentHandoffPolicy.afterSdkResult("6001"))
+        for (code in listOf("4000", "4001", "5000")) {
+            assertEquals(AlipayFollowUp.Rejected, PaymentHandoffPolicy.afterSdkResult(code), code)
+        }
+    }
+
+    @Test
+    fun `processing network and unknown statuses remain uncertain and can only be resolved by the server`() {
+        for (code in listOf("8000", "6000", "6004", "6002", "9999", "", null)) {
+            assertEquals(AlipayFollowUp.Uncertain, PaymentHandoffPolicy.afterSdkResult(code), code.orEmpty())
+        }
+    }
+
+    @Test
+    fun `device command receipt is acknowledged only by OK ignoring case or code 05`() {
+        assertTrue(MachineReceipt("ok", null).acknowledged)
+        assertTrue(MachineReceipt("OK", "anything").acknowledged)
+        assertTrue(MachineReceipt("OPENING", "05").acknowledged)
+        assertTrue(!MachineReceipt("WAIT", "00").acknowledged)
+        assertTrue(!MachineReceipt(null, null).acknowledged)
+    }
+
+    @Test
+    fun `water unlock defaults mirror the official empty-promotion list and unchecked switch`() {
+        assertEquals(
+            """[{"promotionId":"0","promotionType":"-6","assetId":"0","oldPromotionId":"","orgId":"0"},""" +
+                """{"promotionId":"0","promotionType":"-7","assetId":"0","oldPromotionId":"","orgId":"0"},""" +
+                """{"promotionId":"0","promotionType":"-8","assetId":"0","oldPromotionId":"0","orgId":"0"}]""",
+            WaterUnlockDefaults.promotionsJson,
+        )
     }
 
     // ---- update verification ---------------------------------------------------------------

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-21T11:14:19.036Z" hostname="BAQIAN-PC" time="0.246">
+  <properties/>
+  <testcase name="marking the community down without a login is a no-op" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.013"/>
+  <testcase name="login returns before any community exchange" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.026"/>
+  <testcase name="upstream success with failing community link is still a successful login" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.009"/>
+  <testcase name="visible login screens avoid the bind-then-login loop wording" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.023"/>
+  <testcase name="restore does not wait for the community backend" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.005"/>
+  <testcase name="restart with no community network still restores the login" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.004"/>
+  <testcase name="account switch during an in-flight exchange drops the late session" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.013"/>
+  <testcase name="logout clears both halves even if the community call fails" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.003"/>
+  <testcase name="exchange finishing after sign-out is dropped instead of resurrecting the session" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.004"/>
+  <testcase name="manual retry links once the backend comes back" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.003"/>
+  <testcase name="account labels describe login, not binding" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.0"/>
+  <testcase name="concurrent ensure performs exactly one exchange" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.12"/>
+  <testcase name="lost community session is detected and reconnects while the login stays" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.002"/>
+  <testcase name="failed upstream login persists nothing" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.002"/>
+  <testcase name="view model keeps a single sign-out path and one history collector" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.012"/>
+  <testcase name="signing in as another account drops the previous community session" classname="io.github.luotianhao21.pangguai.community.UpstreamDecouplingTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
