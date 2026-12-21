@@ -143,7 +143,8 @@ class SessionCommunityLinker(private val sessions: SessionRepository) : Communit
 /**
  * Upstream login and community linking, deliberately decoupled.
  *
- * A user logs in **once** with the official PangGuai account (`user/smsCode` → `user/reg`). That
+ * A user logs in **once** with the official PangGuai account
+ * (`captcha/isNeedCaptcha` → `captcha/checkCaptchaValid` → `common/sms/sendCode/captcha` → `user/reg`). That
  * call alone decides whether login succeeded: the token + identity are sealed locally and the
  * state flips to "logged in" before any community work starts.
  *
@@ -162,6 +163,9 @@ class UpstreamAuthRepository(
 
     private val linkMutex = Mutex()
 
+    /** Serialises the SMS/captcha exchange so a double tap cannot request two codes. */
+    private val smsMutex = Mutex()
+
     /**
      * Monotonic auth generation. `signOut` bumps it so an exchange that completes afterwards can
      * detect that it belongs to a session the user already abandoned and drop it instead of
@@ -173,11 +177,73 @@ class UpstreamAuthRepository(
 
     fun snapshot(): UpstreamAuthState = _state.value
 
-    suspend fun sendCode(phone: String): Outcome<Unit> {
+    /**
+     * Login SMS request, in the order the official client uses:
+     * `captcha/isNeedCaptcha` → (captcha) → `common/sms/sendCode/captcha`.
+     *
+     * The old `user/smsCode` endpoint is never called: it is the signed-in phone-change endpoint and
+     * answers `code=2 未登录`, which used to surface as a bogus "please sign in" error.
+     */
+    suspend fun startLoginSms(phone: String): LoginSmsResult {
         val trimmed = phone.trim()
-        if (trimmed.length < 6) return Outcome.failure(AppError.InvalidInput("请输入正确的手机号"))
-        return gateway.sendSmsCode(trimmed)
+        if (trimmed.length < 6) {
+            return LoginSmsResult.Failed(AppError.InvalidInput("请输入正确的手机号"))
+        }
+        if (!smsMutex.tryLock()) {
+            return LoginSmsResult.Failed(AppError.InvalidInput("正在发送验证码，请稍候"))
+        }
+        return try {
+            when (val precheck = gateway.precheckLoginCaptcha(trimmed)) {
+                is Outcome.Failure -> LoginSmsResult.Failed(precheck.error)
+                is Outcome.Success ->
+                    if (precheck.value) LoginSmsResult.CaptchaRequired else sendLoginSmsNow(trimmed)
+            }
+        } finally {
+            smsMutex.unlock()
+        }
     }
+
+    /**
+     * Second half of the captcha flow: the Ali Cloud parameter must validate (`data.result == true`)
+     * before the SMS code is requested.
+     */
+    suspend fun completeLoginCaptcha(phone: String, captchaVerifyParam: String): LoginSmsResult {
+        val trimmed = phone.trim()
+        if (trimmed.length < 6) {
+            return LoginSmsResult.Failed(AppError.InvalidInput("请输入正确的手机号"))
+        }
+        if (captchaVerifyParam.isBlank()) {
+            return LoginSmsResult.Failed(
+                AppError.InvalidInput("安全验证未完成，请重新获取"),
+                captchaRejected = true,
+            )
+        }
+        if (!smsMutex.tryLock()) {
+            return LoginSmsResult.Failed(AppError.InvalidInput("正在发送验证码，请稍候"))
+        }
+        return try {
+            when (val verified = gateway.verifyLoginCaptcha(trimmed, captchaVerifyParam)) {
+                is Outcome.Failure -> LoginSmsResult.Failed(verified.error)
+                is Outcome.Success ->
+                    if (!verified.value) {
+                        LoginSmsResult.Failed(
+                            AppError.InvalidInput("安全验证未通过，请重试"),
+                            captchaRejected = true,
+                        )
+                    } else {
+                        sendLoginSmsNow(trimmed)
+                    }
+            }
+        } finally {
+            smsMutex.unlock()
+        }
+    }
+
+    private suspend fun sendLoginSmsNow(phone: String): LoginSmsResult =
+        when (val sent = gateway.sendLoginSmsCode(phone)) {
+            is Outcome.Failure -> LoginSmsResult.Failed(sent.error)
+            is Outcome.Success -> LoginSmsResult.Sent
+        }
 
     /**
      * Logs in to the upstream account. The outcome depends **only** on the upstream call: a

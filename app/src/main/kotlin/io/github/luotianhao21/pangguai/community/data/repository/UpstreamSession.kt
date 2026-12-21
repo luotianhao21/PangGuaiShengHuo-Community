@@ -1,6 +1,7 @@
 package io.github.luotianhao21.pangguai.community.data.repository
 
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
+import io.github.luotianhao21.pangguai.community.core.util.AppError
 import io.github.luotianhao21.pangguai.community.data.local.secure.maskPhone
 import io.github.luotianhao21.pangguai.community.data.remote.official.UpstreamAccount
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,9 +15,19 @@ import kotlinx.coroutines.delay
 interface UpstreamLoginGateway {
     val isConfigured: Boolean
 
-    suspend fun sendSmsCode(phone: String, template: String = "1"): Outcome<Unit>
-
     suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount>
+
+    /**
+     * `captcha/isNeedCaptcha` (anonymous): whether the Ali Cloud slider has to be solved before an
+     * SMS code may be requested for [phone].
+     */
+    suspend fun precheckLoginCaptcha(phone: String): Outcome<Boolean>
+
+    /** `captcha/checkCaptchaValid` (anonymous): validates the `captchaVerifyParam` from the SDK. */
+    suspend fun verifyLoginCaptcha(phone: String, captchaVerifyParam: String): Outcome<Boolean>
+
+    /** `common/sms/sendCode/captcha` (anonymous): actually sends the login SMS code. */
+    suspend fun sendLoginSmsCode(phone: String): Outcome<Unit>
 }
 
 /**
@@ -62,6 +73,21 @@ sealed interface CommunityLinkResult {
 
     /** Community exchange failed; the upstream login is untouched. */
     data class Failed(val reason: String) : CommunityLinkResult
+}
+
+/** Outcome of a login SMS request, including the Ali Cloud captcha step. */
+sealed interface LoginSmsResult {
+    /** Code was requested successfully. */
+    data object Sent : LoginSmsResult
+
+    /** The backend wants a captcha first; the UI must show the verification overlay. */
+    data object CaptchaRequired : LoginSmsResult
+
+    data class Failed(
+        val error: AppError,
+        /** True when the captcha itself was rejected (so the overlay may be shown again). */
+        val captchaRejected: Boolean = false,
+    ) : LoginSmsResult
 }
 
 /** Storage boundary for the sealed upstream identity (Keystore in production, memory in tests). */

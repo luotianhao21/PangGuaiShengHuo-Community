@@ -1,6 +1,7 @@
 package io.github.luotianhao21.pangguai.community
 
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -29,6 +30,17 @@ class MainActivity : ComponentActivity() {
 
         val container = (application as PangGuaiApplication).container
         container.androidHost.attach(this)
+        // Back closes the captcha overlay first; the page itself keeps working afterwards.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (container.androidHost.cancelLoginCaptcha()) return
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            },
+        )
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =

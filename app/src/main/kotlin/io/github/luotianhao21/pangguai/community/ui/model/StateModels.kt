@@ -245,13 +245,15 @@ data class ProfileState(
 /**
  * 登录 / 注册草稿：手机号 + 短信验证码。
  *
- * 与官方协议一致（`docs/reverse/official/01-identity-auth.md` §4）：
- * `user/smsCode` 下发短信码（phone, template），`user/reg` 完成登录/注册合一（channel, phone, verify）。
+ * 与官方登录流程一致：`captcha/isNeedCaptcha` 预检 →（必要时）阿里云滑块 →
+ * `captcha/checkCaptchaValid`（`data.result` 必须为 true）→ `common/sms/sendCode/captcha` 下发短信码
+ * → `user/reg` 完成登录/注册合一（channel, phone, verify）。旧的 `user/smsCode` 是登录态换手机接口，
+ * 登录流程不再使用。
  * 客户端不保存密码；验证码只在本机内存短暂停留，提交后由核心层清空，本项目服务端不接收。
  *
  * [resendCooldownSeconds] 由核心层在发码成功后写入服务端冷却（例如 60），UI 只负责逐秒递减展示。
- * [requiresCaptcha] 表示上游要求先完成图形/行为验证（`user/smsCode/captcha` 分支），
- * 此时不静默重试，而是明确告诉用户需要完成验证。
+ * [requiresCaptcha] 表示上游要求先完成阿里云安全验证：此时不静默重试，界面提示用户完成验证，
+ * 验证参数只在内存中交给核心层，通过后才发码。
  */
 @Immutable
 data class LoginState(

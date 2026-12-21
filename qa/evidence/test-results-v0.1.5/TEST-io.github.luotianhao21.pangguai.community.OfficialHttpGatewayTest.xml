@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-21T05:46:36.380Z" hostname="BAQIAN-PC" time="0.144">
+  <properties/>
+  <testcase name="captcha verification sends the parameter and parses result" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.123"/>
+  <testcase name="upstream error code is mapped and the message survives" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.007"/>
+  <testcase name="captcha precheck is anonymous and asks isNeedCaptcha" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.003"/>
+  <testcase name="signed-in request carries the token in header and form" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.003"/>
+  <testcase name="login sms code is sent through the captcha endpoint without template or token" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.002"/>
+  <testcase name="captcha verification reports a rejected captcha" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.002"/>
+  <testcase name="anonymous login exchanges the code and parses the upstream token" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.001"/>
+  <testcase name="protected call without a token fails locally and sends nothing" classname="io.github.luotianhao21.pangguai.community.OfficialHttpGatewayTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -95,7 +95,7 @@ interface PangGuaiActions {
     fun checkForUpdate() {}
     fun signOut() {}
 
-    // ---- 账号登录：手机号 + 短信验证码（user/smsCode → user/reg） ----
+    // ---- 账号登录：手机号 + 短信验证码（captcha 预检 → 发码 → user/reg） ----
     fun updateLoginPhone(phone: String) {}
     fun updateLoginCode(code: String) {}
     fun requestLoginCode() {}

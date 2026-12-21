@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-21T05:46:36.692Z" hostname="BAQIAN-PC" time="2.14">
+  <properties/>
+  <testcase name="add device sheet places the device into the chosen folder" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.019"/>
+  <testcase name="submitting a code shorter than the minimum is rejected" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="dragging a device out of a folder returns it to root" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="long press edit opens note draft with readonly original name" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="tabs and routes stay consistent" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="deleting a folder returns its devices to the root grid" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.003"/>
+  <testcase name="history delete asks for confirmation and removes the entry" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="requesting a code sets cooldown and hint on a configured build" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.623"/>
+  <testcase name="sign out requires confirmation and clears binding" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="requesting a code without upstream config surfaces the blocking reason" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="saving an empty note falls back to the original name" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="saving a note makes it the display name but keeps original name" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="creating a folder rejects blank and duplicate names" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.003"/>
+  <testcase name="theme and reduce motion actions mirror into appearance state" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="phone validation gates both sending and submitting" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="payment stays awaiting confirmation and never fakes success" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.002"/>
+  <testcase name="reordering root cells keeps every cell" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.001"/>
+  <testcase name="scan flow reaches found state and opens the call page" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.74"/>
+  <testcase name="default demo starts unbound and without upstream config" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="dragging a device into a folder removes it from root and increments folder" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="starting a call is blocked while signed out" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.0"/>
+  <testcase name="successful code login binds a masked phone and clears the code" classname="io.github.luotianhao21.pangguai.community.ui.demo.PangGuaiDemoStateTest" time="0.742"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

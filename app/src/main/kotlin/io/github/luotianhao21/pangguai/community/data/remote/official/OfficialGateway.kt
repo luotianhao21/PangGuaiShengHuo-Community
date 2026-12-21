@@ -219,8 +219,14 @@ interface OfficialGateway : io.github.luotianhao21.pangguai.community.data.repos
 
     suspend fun scan(rawPayload: String, scanField: String, scanValue: String): Outcome<ScannedDevice>
 
-    /** `user/smsCode` — sends the login verification code to [phone]. */
-    override suspend fun sendSmsCode(phone: String, template: String): Outcome<Unit>
+    /** `captcha/isNeedCaptcha` — anonymous precheck before sending a login SMS code. */
+    override suspend fun precheckLoginCaptcha(phone: String): Outcome<Boolean>
+
+    /** `captcha/checkCaptchaValid` — anonymous validation of the Ali Cloud captcha parameter. */
+    override suspend fun verifyLoginCaptcha(phone: String, captchaVerifyParam: String): Outcome<Boolean>
+
+    /** `common/sms/sendCode/captcha` — anonymous login SMS code request. */
+    override suspend fun sendLoginSmsCode(phone: String): Outcome<Unit>
 
     /** `user/reg` — phone + SMS code login. Returns the upstream token on success. */
     override suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount>

@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
+import io.github.luotianhao21.pangguai.community.app.captcha.AliyunCaptchaOverlay
+import io.github.luotianhao21.pangguai.community.app.captcha.CaptchaOutcome
 import java.io.File
 import java.lang.ref.WeakReference
 
@@ -19,16 +21,52 @@ import java.lang.ref.WeakReference
 class AndroidHost {
 
     private var activityRef: WeakReference<Activity>? = null
+    private var captchaOverlay: AliyunCaptchaOverlay? = null
 
     fun attach(activity: Activity) {
+        if (activityRef?.get() !== activity) {
+            // A new Activity means the old overlay belongs to a dead window.
+            captchaOverlay?.dismiss()
+            captchaOverlay = null
+        }
         activityRef = WeakReference(activity)
     }
 
     fun detach(activity: Activity) {
-        if (activityRef?.get() === activity) activityRef = null
+        if (activityRef?.get() === activity) {
+            captchaOverlay?.dismiss()
+            captchaOverlay = null
+            activityRef = null
+        }
     }
 
     fun activity(): Activity? = activityRef?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+
+    /**
+     * Shows the Ali Cloud captcha overlay above the current screen.
+     *
+     * [onResult] receives the captcha parameter exactly once, or `null` when the user cancelled,
+     * the SDK failed, or the 12 s initialisation window elapsed. The parameter is never logged.
+     */
+    fun startLoginCaptcha(onResult: (CaptchaOutcome) -> Unit): Boolean {
+        val activity = activity()
+        if (activity == null) {
+            onResult(CaptchaOutcome.Failed("无法启动安全验证，请稍后重试"))
+            return false
+        }
+        val overlay = captchaOverlay ?: AliyunCaptchaOverlay(activity).also { captchaOverlay = it }
+        return overlay.show(onResult)
+    }
+
+    /** Dismisses the overlay if present; returns whether one was showing. */
+    fun cancelLoginCaptcha(): Boolean {
+        val overlay = captchaOverlay ?: return false
+        val showing = overlay.isShowing
+        overlay.dismiss()
+        return showing
+    }
+
+    fun isLoginCaptchaShowing(): Boolean = captchaOverlay?.isShowing == true
 
     /** Opens an http(s) URL outside the app (Custom Tabs would be better on a real device). */
     fun openUrl(url: String): Boolean {

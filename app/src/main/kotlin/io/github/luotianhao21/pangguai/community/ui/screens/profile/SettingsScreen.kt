@@ -171,7 +171,12 @@ private fun SectionLabel(text: String) {
  * 边界与诚实性：
  * - 验证码只在本机内存里交给核心层，由核心层直连官方网关；本项目服务端不接收、不落盘。
  * - 上游未配置时发码与提交都禁用并给原因，不让用户把"配置缺失"误读成"手机号错"。
- * - 上游要求图形/行为验证时（`requiresCaptcha`）如实提示，不静默重试。
+ * - 官方真实发码链路需要先过阿里云图形/行为验证（`isNeedCaptcha`），验证窗口由 Android 宿主用
+ *   WebView 覆盖显示（不是 Compose 弹窗）；本页只做状态呈现，不实现验证 SDK。
+ * - 状态约定（仅用现有字段，未新增模型字段）：
+ *   `requiresCaptcha=true` → 需要/正在进行安全验证；`sendingCode=true` → 正在校验或发送；
+ *   两者同时为真显示“正在检查安全验证…”，只有 `sendingCode` 为真显示“正在验证并发送…”。
+ *   验证被取消时由核心层清 `requiresCaptcha` 并写 `error`，本页据此给出“重新获取验证码”的可重试入口。
  * - 倒计时以 `resendCooldownSeconds` 为初值在本机逐秒递减：核心层只需在发码成功后写入服务端冷却。
  */
 @Composable
@@ -196,6 +201,10 @@ fun LoginScreen(
 
     // 核心层若自己逐秒递减状态，取两者较小值也不会出现“双重倒计时”跳秒。
     val effectiveCooldown = minOf(cooldown, login.resendCooldownSeconds)
+    // 安全验证的三种可见阶段：检查中 / 等待用户完成 / 验证通过后发送短信。
+    val checkingCaptcha = login.requiresCaptcha && login.sendingCode
+    val awaitingCaptcha = login.requiresCaptcha && !login.sendingCode
+    val sendingAfterCaptcha = login.sendingCode && !login.requiresCaptcha
     val canSendCode = login.phoneValid && !login.sendingCode && effectiveCooldown <= 0 && !blocked
     val canSubmit = login.canSubmit
 
@@ -223,12 +232,19 @@ fun LoginScreen(
                     tone = NoticeTone.Warning,
                 )
             }
-            if (login.requiresCaptcha) {
-                PgNotice(
-                    text = "上游要求先完成图形/行为验证，验证通过后才能继续获取短信验证码。",
+            when {
+                checkingCaptcha -> PgNotice(
+                    text = "正在检查安全验证…",
+                    tone = NoticeTone.Neutral,
+                )
+                // 验证窗口由宿主 WebView 覆盖显示，本页只提示“完成即自动发送”，不让用户再点一次。
+                awaitingCaptcha -> PgNotice(
+                    text = "请完成安全验证，通过后自动发送短信验证码。",
                     tone = NoticeTone.Warning,
-                    actionLabel = "重新获取",
-                    onAction = actions::requestLoginCode,
+                )
+                sendingAfterCaptcha -> PgNotice(
+                    text = "正在验证并发送，请稍候…",
+                    tone = NoticeTone.Neutral,
                 )
             }
             if (login.hint != null && login.error == null) {
@@ -243,7 +259,8 @@ fun LoginScreen(
                 onValueChange = { raw -> actions.updateLoginPhone(raw.filter { it.isDigit() }.take(11)) },
                 label = "手机号",
                 singleLine = true,
-                enabled = !login.submitting,
+                // 发码/验证期间锁住手机号：中途换号会让“已发送”与目标号码不一致。
+                enabled = !login.submitting && !login.sendingCode,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -267,12 +284,21 @@ fun LoginScreen(
                 )
                 TextButton(
                     text = when {
-                        login.sendingCode -> "发送中…"
+                        checkingCaptcha -> "正在检查安全验证…"
+                        sendingAfterCaptcha -> "正在验证并发送…"
+                        // 验证窗口未出现或被关闭时，给一个显式的重开入口，而不是让用户卡在“未登录”。
+                        awaitingCaptcha -> "重新获取验证码"
                         effectiveCooldown > 0 -> "${effectiveCooldown}s 后重发"
+                        login.error != null -> "重新获取"
                         else -> "获取验证码"
                     },
                     onClick = actions::requestLoginCode,
-                    enabled = canSendCode,
+                    // 发送/检查期间一律禁用，避免重复触发验证与重复发码。
+                    enabled = when {
+                        login.sendingCode -> false
+                        awaitingCaptcha -> !blocked
+                        else -> canSendCode
+                    },
                     minHeight = PangGuaiSizes.touchTarget,
                 )
             }

@@ -2,7 +2,9 @@ package io.github.luotianhao21.pangguai.community.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.luotianhao21.pangguai.community.app.captcha.CaptchaOutcome
 import io.github.luotianhao21.pangguai.community.data.repository.CommunityLinkResult
+import io.github.luotianhao21.pangguai.community.data.repository.LoginSmsResult
 import io.github.luotianhao21.pangguai.community.core.time.TimeProvider
 import io.github.luotianhao21.pangguai.community.core.util.AppError
 import io.github.luotianhao21.pangguai.community.core.util.Outcome
@@ -119,6 +121,8 @@ class PangGuaiViewModel(
     private var activeAccountKey: String? = null
     /** Upstream uid the cached scope belongs to; a different uid drops it. */
     private var lastUpstreamUid: String? = null
+    /** Increments on every send so a stale cooldown timer cannot clear a newer countdown. */
+    private var cooldownGeneration: Int = 0
     private val pollDelayMillis = 1_500L
 
     init {
@@ -426,7 +430,15 @@ class PangGuaiViewModel(
 
     override fun openLogin() = _state.update { it.navigate(PangGuaiRoute.Login) }
 
-    override fun closeLogin() = _state.update { it.navigate(PangGuaiRoute.Root) }
+    override fun closeLogin() {
+        // Leaving the login page also drops a captcha overlay that was still open.
+        container.androidHost.cancelLoginCaptcha()
+        _state.update {
+            it.navigate(PangGuaiRoute.Root).copy(
+                login = it.login.copy(sendingCode = false, requiresCaptcha = false, hint = null),
+            )
+        }
+    }
 
     // ---------------------------------------------------------------------------------------
     // home ordering / folders / notes
@@ -1438,6 +1450,7 @@ class PangGuaiViewModel(
      * the account-specific UI state, then re-observe the guest scope.
      */
     private suspend fun signOutInternal() {
+        container.androidHost.cancelLoginCaptcha()
         container.upstreamAuthRepository.signOut()
         activeAccountKey = null
         lastUpstreamUid = null
@@ -1490,19 +1503,145 @@ class PangGuaiViewModel(
 
     /** Extra entry point for the code button (UI contract calls it once available). */
     override fun requestLoginCode() {
-        val phone = _state.value.login.phone
-        if (!_state.value.login.phoneValid) {
+        val login = _state.value.login
+        if (!login.phoneValid) {
             _state.update { it.copy(login = it.login.copy(error = "请输入正确的手机号")) }
             return
         }
-        _state.update { it.copy(login = it.login.copy(sendingCode = true, error = null, hint = null)) }
+        // Guard: one request at a time; never re-open the overlay while it is open or during the
+        // resend cooldown.
+        if (login.sendingCode || login.requiresCaptcha || login.resendCooldownSeconds > 0) return
+        val phone = login.phone
+        _state.update {
+            it.copy(login = it.login.copy(sendingCode = true, error = null, hint = null, requiresCaptcha = false))
+        }
         viewModelScope.launch {
-            when (val result = container.upstreamAuthRepository.sendCode(phone)) {
-                is Outcome.Failure -> _state.update {
-                    it.copy(login = it.login.copy(sendingCode = false, error = result.error.message, requiresCaptcha = requiresCaptcha(result.error)))
+            when (val result = container.upstreamAuthRepository.startLoginSms(phone)) {
+                is LoginSmsResult.Sent -> markLoginCodeSent()
+                is LoginSmsResult.CaptchaRequired -> {
+                    _state.update {
+                        it.copy(
+                            login = it.login.copy(
+                                sendingCode = false,
+                                requiresCaptcha = true,
+                                hint = "请完成安全验证，通过后会自动发送验证码",
+                            ),
+                        )
+                    }
+                    launchLoginCaptcha(phone)
                 }
-                is Outcome.Success -> _state.update {
-                    it.copy(login = it.login.copy(sendingCode = false, hint = "验证码已发送", resendCooldownSeconds = 60))
+                is LoginSmsResult.Failed -> _state.update {
+                    it.copy(
+                        login = it.login.copy(
+                            sendingCode = false,
+                            requiresCaptcha = false,
+                            error = result.error.message,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Opens the Ali Cloud captcha overlay; a missing Activity is reported instead of hanging. */
+    private fun launchLoginCaptcha(phone: String) {
+        val started = container.androidHost.startLoginCaptcha { outcome ->
+            onLoginCaptchaResult(phone, outcome)
+        }
+        if (!started) {
+            _state.update {
+                it.copy(
+                    login = it.login.copy(
+                        sendingCode = false,
+                        requiresCaptcha = false,
+                        error = "无法启动安全验证，请稍后重试",
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Result of the captcha overlay: verified parameter, user dismissal, or a retryable failure
+     * (SDK error / empty parameter / init timeout). In every non-verified case the button becomes
+     * clickable again with an accurate message.
+     */
+    internal fun onLoginCaptchaResult(phone: String, outcome: CaptchaOutcome) {
+        val state = _state.value
+        // Stale callback: the user left the login page or changed the phone number meanwhile.
+        if (state.route != PangGuaiRoute.Login || state.login.phone != phone) return
+        when (outcome) {
+            is CaptchaOutcome.UserDismissed -> {
+                _state.update {
+                    it.copy(
+                        login = it.login.copy(
+                            sendingCode = false,
+                            requiresCaptcha = false,
+                            hint = "安全验证已取消，可重新获取",
+                        ),
+                    )
+                }
+                return
+            }
+            is CaptchaOutcome.Failed -> {
+                _state.update {
+                    it.copy(
+                        login = it.login.copy(
+                            sendingCode = false,
+                            requiresCaptcha = false,
+                            error = outcome.message,
+                        ),
+                    )
+                }
+                return
+            }
+            is CaptchaOutcome.Verified -> Unit
+        }
+        val captchaVerifyParam = (outcome as CaptchaOutcome.Verified).param
+        _state.update {
+            it.copy(login = it.login.copy(sendingCode = true, requiresCaptcha = true, hint = "正在验证并发送验证码…"))
+        }
+        viewModelScope.launch {
+            when (val result = container.upstreamAuthRepository.completeLoginCaptcha(phone, captchaVerifyParam)) {
+                is LoginSmsResult.Sent -> markLoginCodeSent()
+                is LoginSmsResult.CaptchaRequired -> _state.update {
+                    it.copy(login = it.login.copy(sendingCode = false, requiresCaptcha = false, error = "安全验证未通过，请重试"))
+                }
+                is LoginSmsResult.Failed -> _state.update {
+                    it.copy(
+                        login = it.login.copy(
+                            sendingCode = false,
+                            requiresCaptcha = false,
+                            error = if (result.captchaRejected) "安全验证未通过，请重试" else result.error.message,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Marks "code sent" and releases the cooldown after 60 s so a resend is possible again. */
+    private fun markLoginCodeSent() {
+        cooldownGeneration += 1
+        val generation = cooldownGeneration
+        _state.update {
+            it.copy(
+                login = it.login.copy(
+                    sendingCode = false,
+                    requiresCaptcha = false,
+                    hint = "验证码已发送",
+                    resendCooldownSeconds = 60,
+                ),
+            )
+        }
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(60_000)
+            _state.update { current ->
+                // Only the timer that belongs to the latest send may clear the countdown.
+                if (cooldownGeneration == generation) {
+                    current.copy(login = current.login.copy(resendCooldownSeconds = 0))
+                } else {
+                    current
                 }
             }
         }

@@ -11,10 +11,10 @@ import kotlin.test.assertTrue
 class BuildConfigContractTest {
 
     @Test
-    fun `version is the 0_1_4 release candidate`() {
-        assertEquals(5, BuildConfig.VERSION_CODE)
+    fun `version is the 0_1_5 release candidate`() {
+        assertEquals(6, BuildConfig.VERSION_CODE)
         assertEquals(
-            "0.1.4",
+            "0.1.5",
             BuildConfig.VERSION_NAME.removeSuffix("-debug").removeSuffix("-staging"),
         )
     }

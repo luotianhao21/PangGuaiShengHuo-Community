@@ -45,7 +45,20 @@ class UpstreamDecouplingTest {
 
         override val isConfigured: Boolean get() = configured
 
-        override suspend fun sendSmsCode(phone: String, template: String): Outcome<Unit> = Outcome.success(Unit)
+        var precheckAnswer: Boolean = false
+        var verifyAnswer: Boolean = true
+        var sentCount: Int = 0
+
+        override suspend fun precheckLoginCaptcha(phone: String): Outcome<Boolean> =
+            Outcome.success(precheckAnswer)
+
+        override suspend fun verifyLoginCaptcha(phone: String, captchaVerifyParam: String): Outcome<Boolean> =
+            Outcome.success(verifyAnswer)
+
+        override suspend fun sendLoginSmsCode(phone: String): Outcome<Unit> {
+            sentCount += 1
+            return Outcome.success(Unit)
+        }
 
         override suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount> {
             loginCalls += 1

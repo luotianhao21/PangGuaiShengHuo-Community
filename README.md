@@ -79,14 +79,14 @@ PANGGUAI_UPSTREAM_APP_SECRET=<your-app-secret>
 
 ## 版本与可验证身份
 
-- 版本：`0.1.4 (5)`（修复“获取验证码”被本地 token 检查误拦）
+- 版本：`0.1.5 (6)`（按官方 captcha 三步链重建发码：预检 → 阿里云 WebView 验证 → 下发）
 - release applicationId：`io.github.luotianhao21.pangguai.community`
 - 测试变体包名：debug 为 `…community.debug`，staging 为 `…community.debugfallback`（两者都使用调试证书，不会冒充正式升级链）
-- Release APK 字节数：`3,271,450`
-- Release APK SHA-256：`47c25ab85feef5a704d445ffd5f17aeb950a9ebdde06854aa46899805c3d5a54`
+- Release APK 字节数：`3,271,464`
+- Release APK SHA-256：`efeeb49c2c11666b096b22bde56f1f12f2927f39fbfe40d6d49d6b59a941c37d`
 - 签名：APK Signature Scheme v2 + v3，RSA 4096；证书 SHA-256：`52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA`
-- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.4.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
-- 历史：`v0.1.3 (4)` 已被 `v0.1.4 (5)` 取代（`superseded by v0.1.4`：v0.1.3 点“获取验证码”会因本地 token 检查提前返回“尚未登录胖乖账号”，请求根本没发出）；`v0.1.2 (3)`、`v0.1.1 (2)`、`v0.1.0 (1，已撤回未发布)` 更早被取代。历史记录见 `deploy/signing/release-v0.1.3.json` 等，请勿安装旧包。
+- 公钥证书与机器可读发布记录见 `deploy/signing/release-certificate.json`、`deploy/signing/release-v0.1.5.json`；签名私钥和凭据永不进入仓库，备份位于仓库外仅当前用户可读目录。
+- 历史：`v0.1.4 (5)` 已被 `v0.1.5 (6)` 取代（`superseded by v0.1.5`：v0.1.4 调的是**登录态**接口 `user/smsCode`，未登录必然返回 code 2，发码链本身走错）；`v0.1.3 (4)`、`v0.1.2 (3)`、`v0.1.1 (2)`、`v0.1.0 (1，已撤回未发布)` 更早被取代。历史记录见 `deploy/signing/release-v0.1.4.json` 等，请勿安装旧包。
 
 ## 本地构建与测试
 
@@ -113,7 +113,7 @@ ruff check pangguai_server tests
 
 ## 已验证与未验证
 
-- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；**Android 127 条 JVM 单测全绿**（15 个 suite，按 JUnit XML 回读 `tests=127 failures=0 errors=0 skipped=0`，XML 归档于 `qa/evidence/test-results-v0.1.4/`）；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；模拟器冷启动、登录页文案断言（`uiautomator dump`）、无相机降级、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对。
+- 已验证：两 APK 哈希与静态取证；Flask 158 条测试（含真实 APK 解析选项）与契约/安全探测；**Android 148 条 JVM 单测全绿**（17 个 suite，按 JUnit XML 回读 `tests=148 failures=0 errors=0 skipped=0`，XML 归档于 `qa/evidence/test-results-v0.1.5/`）；Android 模拟器仪器测试验证真实 AndroidKeyStore 会话在 Vault 重建后仍可解密、清除与篡改拒绝；模拟器冷启动、登录页文案断言（`uiautomator dump`）、无相机降级、本地文件夹等运行烟测；正式签名包 v2/v3 与哈希核对；`captcha/isNeedCaptcha` 预检用授权号实测返回 `code 0 / needCaptcha: true`（真实网络，仅此一步）。
 - **v0.1.3 起登录与社区同步解耦**：用户只需登录一次胖乖账号，社区同步在后台自动进行，同步失败只降级为“同步受限”，不再要求先绑定才能使用；冷启动时即使离线也保持已登录态；退出与切号会正确清理会话与在途请求（切号 epoch 递增，旧的在途登录结果不会落到新身份上）。界面文案已移除“登录并绑定/需绑定/绑定胖乖账号”等阻断性表述。
 - 未实测：**真实短信登录（无 OTP 无法在自动化环境完成）**、真实设备取号、真实订单与扣款、支付宝到账/签约；实体打印机与真实相机；自有通道 TLS 尚未落地；依赖 CVE/SBOM 未评估。上述结论来自**假上游桩与社区端自动化**对状态机与界面文案的验证，不代表真实上游链路已跑通。详见 `ACCEPTANCE-v0.1.3.md`、`qa/report.md`、`audit/`。
 

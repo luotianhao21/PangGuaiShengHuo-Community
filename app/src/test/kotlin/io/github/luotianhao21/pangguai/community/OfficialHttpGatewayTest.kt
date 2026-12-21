@@ -78,29 +78,52 @@ class OfficialHttpGatewayTest {
     }
 
     @Test
-    fun `anonymous sms code request is really sent with an empty token`() = runBlocking {
-        val recorder = Recorder("""{"code":0,"data":true}""")
+    fun `captcha precheck is anonymous and asks isNeedCaptcha`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"data":{"needCaptcha":true}}""")
         val gateway = gateway(recorder, token = null)
 
-        val result = gateway.sendSmsCode("13800138000", "1")
+        val result = gateway.precheckLoginCaptcha("13800138000")
 
-        assertIs<Outcome.Success<Unit>>(result, "anonymous sendSmsCode must reach the network")
-        assertEquals(1, recorder.requests.size)
+        assertIs<Outcome.Success<Boolean>>(result)
+        assertTrue(result.value, "data.needCaptcha must be parsed")
 
         val request = recorder.requests.single()
         assertEquals("POST", request.method)
-        assertEquals("/user/smsCode", request.url.encodedPath)
+        assertEquals("/captcha/isNeedCaptcha", request.url.encodedPath)
         assertEquals("", request.header("Authorization"))
         assertEquals(version, request.header("Version"))
         assertEquals("android_app", request.header("channel"))
 
         val form = request.form()
         assertEquals("13800138000", form["phone"])
-        assertEquals("1", form["template"])
+        assertEquals("ACCOUNT_AUTHORIZATION", form["businessType"])
+        assertEquals("401", form["authorizationClientType"])
         assertFalse(form.containsKey("token"), "anonymous request must not send the token field")
 
         val timestamp = request.header("timestamp")!!.toLong()
-        assertEquals(expectedSign("", "/user/smsCode", timestamp), request.header("sign"))
+        assertEquals(expectedSign("", "/captcha/isNeedCaptcha", timestamp), request.header("sign"))
+    }
+
+    @Test
+    fun `captcha verification sends the parameter and parses result`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"data":{"result":true}}""")
+        val gateway = gateway(recorder, token = null)
+
+        val ok = gateway.verifyLoginCaptcha("13800138000", "captcha-param-xyz")
+
+        assertIs<Outcome.Success<Boolean>>(ok)
+        assertTrue(ok.value)
+        val request = recorder.requests.single()
+        assertEquals("/captcha/checkCaptchaValid", request.url.encodedPath)
+        assertEquals("", request.header("Authorization"))
+        val form = request.form()
+        assertEquals("13800138000", form["phone"])
+        assertEquals("captcha-param-xyz", form["captchaVerifyParam"])
+        assertEquals("ACCOUNT_AUTHORIZATION", form["businessType"])
+        assertEquals("401", form["authorizationClientType"])
+        assertFalse(form.containsKey("token"))
+        val timestamp = request.header("timestamp")!!.toLong()
+        assertEquals(expectedSign("", "/captcha/checkCaptchaValid", timestamp), request.header("sign"))
     }
 
     @Test
@@ -125,6 +148,38 @@ class OfficialHttpGatewayTest {
         assertFalse(form.containsKey("token"))
         val timestamp = request.header("timestamp")!!.toLong()
         assertEquals(expectedSign("", "/user/reg", timestamp), request.header("sign"))
+    }
+
+    @Test
+    fun `captcha verification reports a rejected captcha`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"data":{"result":false}}""")
+        val gateway = gateway(recorder, token = null)
+
+        val rejected = gateway.verifyLoginCaptcha("13800138000", "captcha-param-xyz")
+
+        assertIs<Outcome.Success<Boolean>>(rejected)
+        assertFalse(rejected.value)
+    }
+
+    @Test
+    fun `login sms code is sent through the captcha endpoint without template or token`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"data":"发送成功"}""")
+        val gateway = gateway(recorder, token = null)
+
+        val result = gateway.sendLoginSmsCode("13800138000")
+
+        assertIs<Outcome.Success<Unit>>(result)
+        val request = recorder.requests.single()
+        assertEquals("/common/sms/sendCode/captcha", request.url.encodedPath)
+        assertEquals("", request.header("Authorization"))
+        val form = request.form()
+        assertEquals("13800138000", form["phone"])
+        assertEquals("ACCOUNT_AUTHORIZATION", form["businessType"])
+        assertEquals("401", form["authorizationClientType"])
+        assertFalse(form.containsKey("template"), "the captcha SMS endpoint takes no template")
+        assertFalse(form.containsKey("token"))
+        val timestamp = request.header("timestamp")!!.toLong()
+        assertEquals(expectedSign("", "/common/sms/sendCode/captcha", timestamp), request.header("sign"))
     }
 
     @Test

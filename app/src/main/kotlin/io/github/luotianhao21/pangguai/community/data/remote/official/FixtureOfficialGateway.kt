@@ -73,7 +73,13 @@ class FixtureOfficialGateway(
 
     override suspend fun agreementSigned(): Outcome<Boolean> = Outcome.success(false)
 
-    override suspend fun sendSmsCode(phone: String, template: String): Outcome<Unit> =
+    override suspend fun precheckLoginCaptcha(phone: String): Outcome<Boolean> =
+        Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+
+    override suspend fun verifyLoginCaptcha(phone: String, captchaVerifyParam: String): Outcome<Boolean> =
+        Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+
+    override suspend fun sendLoginSmsCode(phone: String): Outcome<Unit> =
         Outcome.failure(OfficialErrors.NOT_CONFIGURED)
 
     override suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount> =

@@ -87,20 +87,62 @@ class OfficialHttpGateway(
         )
     } ?: Outcome.failure(OfficialErrors.NOT_CONFIGURED)
 
-    override suspend fun sendSmsCode(phone: String, template: String): Outcome<Unit> {
+    /**
+     * `captcha/isNeedCaptcha` — anonymous. Returns whether the Ali Cloud slider must be solved
+     * before an SMS code can be requested.
+     *
+     * The old `user/smsCode` endpoint is gone from this gateway on purpose: it is the *signed-in*
+     * phone-change endpoint and answers `code=2 未登录`, so using it for login always looked like a
+     * login-state error.
+     */
+    override suspend fun precheckLoginCaptcha(phone: String): Outcome<Boolean> {
         val outcome = call(
-            path = "user/smsCode",
-            fields = mapOf("phone" to phone, "template" to template),
-            // Anonymous endpoint: `user/smsCode` is called before any token exists. Passing "" here
-            // (instead of letting `tokenProvider()` decide) keeps the request anonymous; otherwise
-            // `call` would fail locally with "尚未登录胖乖账号" and never hit the network.
+            path = "captcha/isNeedCaptcha",
+            fields = anonymousCaptchaFields() + ("phone" to phone),
             tokenOverride = "",
-        ) { data -> data.asBoolean() ?: true } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+        ) { data ->
+            (data as? JsonObject)?.get("needCaptcha")?.asBoolean() ?: data.asBoolean() ?: false
+        } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+        return outcome
+    }
+
+    /** `captcha/checkCaptchaValid` — anonymous; `data.result` must be `true`. */
+    override suspend fun verifyLoginCaptcha(phone: String, captchaVerifyParam: String): Outcome<Boolean> {
+        if (captchaVerifyParam.isBlank()) {
+            return Outcome.failure(AppError.InvalidInput("安全验证参数为空"))
+        }
+        val outcome = call(
+            path = "captcha/checkCaptchaValid",
+            fields = anonymousCaptchaFields() + mapOf(
+                "phone" to phone,
+                "captchaVerifyParam" to captchaVerifyParam,
+            ),
+            tokenOverride = "",
+        ) { data ->
+            (data as? JsonObject)?.get("result")?.asBoolean() ?: data.asBoolean() ?: false
+        } ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
+        return outcome
+    }
+
+    /** `common/sms/sendCode/captcha` — anonymous. `data` carries the send result. */
+    override suspend fun sendLoginSmsCode(phone: String): Outcome<Unit> {
+        val outcome = call(
+            path = "common/sms/sendCode/captcha",
+            fields = anonymousCaptchaFields() + ("phone" to phone),
+            tokenOverride = "",
+        ) { data -> if (data is JsonNull) null else true }
+            ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
         return when (outcome) {
             is Outcome.Failure -> outcome
             is Outcome.Success -> Outcome.success(Unit)
         }
     }
+
+    /** Fields every anonymous captcha/SMS endpoint takes (mirrors the official client). */
+    private fun anonymousCaptchaFields(): Map<String, String> = mapOf(
+        "businessType" to BUSINESS_TYPE_ACCOUNT_AUTHORIZATION,
+        "authorizationClientType" to AUTHORIZATION_CLIENT_TYPE,
+    )
 
     override suspend fun loginWithCode(phone: String, verify: String): Outcome<UpstreamAccount> =
         call(
@@ -426,7 +468,11 @@ internal val OfficialJson: Json = Json {
     explicitNulls = false
 }
 
-private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+    /** Captcha/SMS business context used by the official client for the login flow. */
+    private val BUSINESS_TYPE_ACCOUNT_AUTHORIZATION = "ACCOUNT_AUTHORIZATION"
+    private val AUTHORIZATION_CLIENT_TYPE = "401"
 
 /** Minimal JSON string escaping for the two hand-built request bodies (token / ids). */
 internal fun String.escapeJson(): String = buildString(length + 8) {
