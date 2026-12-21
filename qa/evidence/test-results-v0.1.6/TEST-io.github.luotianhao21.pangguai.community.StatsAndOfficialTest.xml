@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-21T06:06:47.620Z" hostname="BAQIAN-PC" time="0.008">
+  <properties/>
+  <testcase name="signature input matches the official interceptor layout" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.0"/>
+  <testcase name="risk signature includes the location fields in the documented order" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.001"/>
+  <testcase name="category and order codes follow the official tables" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.001"/>
+  <testcase name="monthly stats count paid and completed orders and net out refunds" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.004"/>
+  <testcase name="month boundary follows Beijing time not the device zone" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.0"/>
+  <testcase name="fixture gateway never fakes a payment" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.001"/>
+  <testcase name="recent months always include the current month first" classname="io.github.luotianhao21.pangguai.community.StatsAndOfficialTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

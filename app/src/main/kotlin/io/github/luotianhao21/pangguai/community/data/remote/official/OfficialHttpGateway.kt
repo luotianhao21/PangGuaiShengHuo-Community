@@ -124,13 +124,20 @@ class OfficialHttpGateway(
         return outcome
     }
 
-    /** `common/sms/sendCode/captcha` — anonymous. `data` carries the send result. */
+    /**
+     * `common/sms/sendCode/captcha` — anonymous.
+     *
+     * The real server answers `{"code":0,"msg":"成功","data":null}` when it accepts the send.
+     * `deliver` has already established that the business code is zero, so a null/missing `data`
+     * must not be treated as a malformed success envelope. Verified against the real endpoint
+     * after the human CAPTCHA challenge was solved (v0.1.6).
+     */
     override suspend fun sendLoginSmsCode(phone: String): Outcome<Unit> {
         val outcome = call(
             path = "common/sms/sendCode/captcha",
             fields = anonymousCaptchaFields() + ("phone" to phone),
             tokenOverride = "",
-        ) { data -> if (data is JsonNull) null else true }
+        ) { _ -> true }
             ?: return Outcome.failure(OfficialErrors.NOT_CONFIGURED)
         return when (outcome) {
             is Outcome.Failure -> outcome

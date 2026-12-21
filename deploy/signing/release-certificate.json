@@ -36,8 +36,8 @@
   ],
   "required_apk_facts": {
     "applicationId": "io.github.luotianhao21.pangguai.community",
-    "versionCode": 6,
-    "versionName": "0.1.5",
+    "versionCode": 7,
+    "versionName": "0.1.6",
     "signer_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
     "must_not_be": "CN=Android Debug",
     "signature_schemes": ["v2", "v3"]

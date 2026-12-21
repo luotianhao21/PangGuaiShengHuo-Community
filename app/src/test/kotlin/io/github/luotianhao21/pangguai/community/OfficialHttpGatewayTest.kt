@@ -183,6 +183,17 @@ class OfficialHttpGatewayTest {
     }
 
     @Test
+    fun `login sms success accepts the real null data envelope`() = runBlocking {
+        val recorder = Recorder("""{"code":0,"msg":"成功","data":null}""")
+        val gateway = gateway(recorder, token = null)
+
+        val result = gateway.sendLoginSmsCode("13800138000")
+
+        assertIs<Outcome.Success<Unit>>(result)
+        assertEquals(1, recorder.requests.size)
+    }
+
+    @Test
     fun `protected call without a token fails locally and sends nothing`() = runBlocking {
         val recorder = Recorder("""{"code":0,"data":[]}""")
         val gateway = gateway(recorder, token = null)

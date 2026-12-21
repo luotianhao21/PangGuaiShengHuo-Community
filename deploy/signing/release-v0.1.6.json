@@ -1,0 +1,99 @@
+{
+  "schema": "pangguai.release-record/1",
+  "product": "PangGuaiShengHuo-Community",
+  "version_name": "0.1.6",
+  "version_code": 7,
+  "application_id": "io.github.luotianhao21.pangguai.community",
+  "status": "released",
+  "source_tag": "v0.1.6",
+  "supersedes": "0.1.5 (versionCode 6) — the captcha chain worked end to end on the signed v0.1.5 build, but the SMS endpoint returns {code:0, data:null} and the old parser treated the missing data field as an error",
+  "built_at": "2026-12-21T14:12:00+08:00",
+  "recorded_at": "2026-12-21T14:20:00+08:00",
+  "artifact": {
+    "dist_path": "dist/PangGuaiShengHuo-Community-v0.1.6.apk",
+    "bytes": 3271470,
+    "sha256": "26a406dc7ff73ef7af4b7a24f8d3a6353f560c3b82e390233fea28648fe66f70",
+    "dist_copy_identical": "single dist copy: the build script copies the Gradle output into dist and verifies that file; no second retained copy"
+  },
+  "git": {
+    "repository": "https://github.com/luotianhao21/PangGuaiShengHuo-Community",
+    "branch": "main",
+    "local_commit": "见下方 local_commit 字段（本机提交）",
+    "remote_main": "见下方 remote_main 字段（API 推送后的远端提交）",
+    "push_transport": "GitHub REST API (blobs -> tree -> commit -> ref): github.com:443 was unreachable from the build host, so `git push` could not be used",
+    "tree_equality": "the API-built tree was verified blob-by-blob to equal the local HEAD tree (script asserts equality before moving the branch)",
+    "tag": "v0.1.6",
+    "tag_type": "annotated"
+  },
+  "signing": {
+    "alias": "pangguai-release",
+    "certificate_sha256": "52:F5:BE:44:DB:09:85:0F:64:3C:5E:BB:FF:88:89:92:C3:2D:8F:AB:0E:E7:1F:B1:B3:1A:A7:F5:B9:B5:EA:DA",
+    "certificate_dn": "CN=PangGuai Community, OU=Release Engineering, O=PangGuaiShengHuo-Community, L=Beijing, ST=Beijing, C=CN",
+    "not_android_debug": true,
+    "schemes_verified": ["v2", "v3"],
+    "same_keystore_as": ["0.1.0", "0.1.1", "0.1.2", "0.1.3", "0.1.4", "0.1.5"]
+  },
+  "embedded_upstream": {
+    "enabled": true,
+    "switch": "pangguai.embeddedUpstream=true / PANGGUAI_EMBEDDED_UPSTREAM=true",
+    "build_config_mode": "embedded",
+    "in_source_tree": false,
+    "probe": "in-memory substring match over classes*.dex: app_secret=true, location_secret=true, marker=true (booleans only)",
+    "public_exposure": "accepted by the owner; any downloader can extract the constants from the public APK"
+  },
+  "fix": {
+    "file": "OfficialHttpGateway.sendLoginSmsCode",
+    "change": "success parser changed to `{ _ -> true }` under the existing `code == 0` precondition, because the endpoint legitimately answers with data: null",
+    "scope": "only the success-body shape is relaxed; non-zero codes still fail",
+    "tests": "+1 case for code 0 with data: null"
+  },
+  "runtime_evidence_from_v0_1_5": {
+    "captcha_precheck": "captcha/isNeedCaptcha -> code 0, needCaptcha=true",
+    "aliyun_slider": "really rendered in the WebView overlay and completed manually on the signed v0.1.5 build",
+    "verify_step": "app received param and passed checkCaptchaValid",
+    "sms_endpoint_response": "code 0, data: null",
+    "conclusion": "the captcha chain itself works; only the final parse was wrong"
+  },
+  "verification": {
+    "tool": "deploy/scripts/verify_release_apk.ps1",
+    "result": "PASS",
+    "checks": [
+      "applicationId = io.github.luotianhao21.pangguai.community",
+      "no .debug suffix",
+      "versionCode = 7",
+      "versionName = 0.1.6",
+      "apksigner verify exit 0",
+      "v2 scheme present",
+      "v3 scheme present",
+      "signer certificate SHA-256 = release certificate",
+      "signer is not CN=Android Debug",
+      "certificate DN contains PangGuai Community",
+      "no 'debug-fallback' literal in classes*.dex"
+    ]
+  },
+  "tests": {
+    "source": "qa/evidence/test-results-v0.1.6 (JUnit XML, recomputed independently)",
+    "suites": 17,
+    "tests": 149,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "build": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/scripts/build-release-embedded.ps1 -Version 0.1.6",
+    "gradle": "9.9.4 --no-daemon --no-build-cache"
+  },
+  "hygiene": {
+    "app_build_removed_after_copy": true,
+    "residual_scan_files": 57964,
+    "tracked_files_with_secret": 0,
+    "residual_hits": 0,
+    "dist_apk_allowed": true,
+    "test_xml_archived": "qa/evidence/test-results-v0.1.6 (17 files, committed)"
+  },
+  "not_done_here": [
+    "real SMS delivery to the phone and a completed login are still unverified",
+    "no phone number, code or payment was handled by this agent; the slider was completed manually by the owner on a real build",
+    "TLS is not in place, dependencies' CVE state is unknown"
+  ]
+}
